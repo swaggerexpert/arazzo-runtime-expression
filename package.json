@@ -34,6 +34,8 @@
     "build:cjs:apg-lite": "cross-env BABEL_ENV=cjs babel node_modules/apg-lite/lib/parser.js --out-file ./cjs/apg-lite.cjs",
     "build:types": "node -e \"require('node:fs').copyFileSync('types/index.d.ts', 'types/index.d.cts')\"",
     "test": "cross-env UPDATE_SNAPSHOT=new mocha",
+    "test:artifacts": "node ./test/artifacts/smoke.cjs",
+    "test:types": "tsc --noEmit --strict --skipLibCheck false --module node16 --moduleResolution node16 --target es2020 test/artifacts/types/consumer.cts test/artifacts/types/consumer.mts && tsc --noEmit --strict --module esnext --moduleResolution bundler --target es2020 test/artifacts/types/consumer.mts",
     "test:watch": "npm-watch test",
     "lint": "eslint ./",
     "lint:fix": "eslint ./ --fix",
@@ -100,6 +102,7 @@
     "mocha-expect-snapshot": "^8.0.0",
     "npm-watch": "^0.13.0",
     "prettier": "^3.1.1",
-    "semantic-release": "^26.0.2"
+    "semantic-release": "^26.0.2",
+    "typescript": "^7.0.2"
   }
 }
