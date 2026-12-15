@@ -29,18 +29,24 @@ This library parses, validates, and extracts [Arazzo Runtime Expressions](https:
 
 - **`src/grammar.js`** - Auto-generated parser from the ABNF grammar. Do not edit directly.
 
-- **`src/parse/index.js`** - Main parser function. Accepts `translator` option to customize output format. Returns `{ result, tree }`.
+- **`src/parse/index.js`** - Main parser function. Accepts `translator` option to customize output format. Returns `{ result, tree, stats, trace }`.
 
 - **`src/parse/translators/`** - Translator classes that extend apg-lite's `Ast`:
   - `CSTTranslator` - Produces Concrete Syntax Tree with `{ type, text, start, length, children }` nodes
   - `ASTTranslator` - Produces Abstract Syntax Tree with semantic node types (extends CSTTranslator)
   - `XMLTranslator` - Produces XML string representation (extends CSTTranslator)
 
-- **`src/parse/translators/ASTTranslator/transformers.js`** - Transforms CST nodes to AST nodes. Uses secondary grammars for complex expressions like `$steps`, `$workflows`, `$sourceDescriptions`, and `$components`.
+- **`src/parse/translators/ASTTranslator/transformers.js`** - Transforms CST nodes to AST nodes. For `$sourceDescriptions.{name}.{reference}`, it parses the opaque reference a second time with the `workflows-reference` rule, to recognize the `{workflowId}.steps.{stepId}` form.
 
 - **`src/parse/callbacks/cst.js`** - Generic CST callback factory used by translators to build tree nodes.
 
 - **`src/extract.js`** - Extracts runtime expressions from template strings using the `expression-string` grammar rule.
+
+- **`src/interpolate.js`** - Replaces runtime expressions in template strings with values returned by a resolver.
+
+- **`src/scanner.js`** - Tolerant scanner used by `extract` and `interpolate` with `strict: false`.
+
+- **`src/parse/trace/`** - `Trace`, which can infer the terminals expected where parsing stopped, and `Expectations`.
 
 ### Grammar Structure
 
@@ -53,11 +59,11 @@ The grammar has two main parts:
    - `embedded-expression = "{" expression "}"`
    - `literal-char` excludes `{` and `}` characters
 
-3. **Secondary grammars** - Parse the `name` part of complex expressions:
-   - `steps-name` - For `$steps.{stepId}.outputs.{outputName}`
-   - `workflows-name` - For `$workflows.{workflowId}.{inputs|outputs}.{subField}`
-   - `source-descriptions-name` - For `$sourceDescriptions.{sourceName}.{reference}`
-   - `components-name` - For `$components.{field}.{subField}`
+The primary grammar has a dedicated rule for each reference:
+- `steps-reference` - For `$steps.{stepId}.outputs.{outputName}`
+- `workflows-reference` - For `$workflows.{workflowId}.{inputs|outputs}.{name}` and `$workflows.{workflowId}.steps.{stepId}`
+- `source-reference` - For `$sourceDescriptions.{sourceName}.{reference}`
+- `components-reference` - For `$components.{parameters|successActions|failureActions}.{name}`
 
 **Important:** The `{` and `}` characters are excluded from:
 - `unescape` rule (CHAR definition)
@@ -67,16 +73,20 @@ This allows proper parsing of embedded expressions in template strings.
 
 ### Public API (exported from `src/index.js`)
 
-- `parse(expression, options?)` - Parse a runtime expression, returns `{ result, tree }`
-  - `options.translator` - CSTTranslator (default), ASTTranslator, XMLTranslator, or null for validation-only
+- `parse(expression, options?)` - Parse a runtime expression, returns `{ result, tree, stats, trace }`
+  - `options.translator` - ASTTranslator (default), CSTTranslator, XMLTranslator, or null for validation-only
   - `options.trace` - Enable tracing for debugging
   - `options.stats` - Enable statistics collection
 - `test(expression)` - Validate a runtime expression, returns boolean
-- `extract(string)` - Extract expressions from template string with `{expression}` patterns, returns `string[]`
+- `extract(string, options?)` - Extract expressions from template string with `{expression}` patterns, returns `string[]`
+- `interpolate(string, resolver, options?)` - Replace `{expression}` patterns with resolved values, returns string
+- `strict` option of `extract` and `interpolate` - `true` (default) treats a template with any invalid expression as invalid as a whole; `false` skips only the invalid ones and reports them to `onError`
 - `Grammar` - Grammar class for accessing the ABNF definition
 - `CSTTranslator` - CST translator class
 - `ASTTranslator` - AST translator class
 - `XMLTranslator` - XML translator class
+- `Trace` - Trace class
+- `ArazzoRuntimeExpressionError`, `ArazzoRuntimeExpressionParseError` - Error classes
 
 ### Build Output
 
@@ -91,7 +101,8 @@ Babel handles the transformation with custom plugins for import extension rewrit
 
 ### Testing
 
-Test fixtures are in `test/fixtures/`:
-- `expressions-valid.js` - Valid expression examples
-- `ast-corpus/` - Expected AST output for each valid expression
-- `cst-corpus/` - Expected CST output for each valid expression
+- `test/fixtures/expressions-valid.js` - Valid expression examples, used by the corpus tests
+- `test/parse/ast-corpus.js`, `test/parse/cst-corpus.js` - Compare the AST and CST of each valid expression with the
+  snapshots in `test/parse/__snapshots__/`. `npm test` writes new snapshots, but doesn't update changed ones; for that,
+  run `UPDATE_SNAPSHOT=all npx mocha` and review the diff
+- `test/artifacts/` - Tests of the built package (`npm run test:artifacts`, `npm run test:types`)
