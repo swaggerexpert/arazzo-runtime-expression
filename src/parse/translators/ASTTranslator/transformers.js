@@ -45,6 +45,13 @@ const tryParseWorkflowsStepsReference = (referenceText) => {
   };
 };
 
+// `http-source` and `message-source` differ only in which references the grammar allows,
+// so both produce the same `Source` AST node.
+const transformSource = (node) => ({
+  type: 'Source',
+  reference: transformCSTtoAST(node.children[0], transformers),
+});
+
 const transformers = {
   ['expression'](node) {
     const text = node.text;
@@ -57,21 +64,21 @@ const transformers = {
 
     // Source expressions (request/response/message)
     if (text.startsWith('$request.')) {
-      const sourceNode = node.children.find((c) => c.type === 'source');
+      const sourceNode = node.children.find((c) => c.type === 'http-source');
       return {
         type: 'RequestExpression',
         source: transformCSTtoAST(sourceNode, transformers),
       };
     }
     if (text.startsWith('$response.')) {
-      const sourceNode = node.children.find((c) => c.type === 'source');
+      const sourceNode = node.children.find((c) => c.type === 'http-source');
       return {
         type: 'ResponseExpression',
         source: transformCSTtoAST(sourceNode, transformers),
       };
     }
     if (text.startsWith('$message.')) {
-      const sourceNode = node.children.find((c) => c.type === 'source');
+      const sourceNode = node.children.find((c) => c.type === 'message-source');
       return {
         type: 'MessageExpression',
         source: transformCSTtoAST(sourceNode, transformers),
@@ -105,13 +112,9 @@ const transformers = {
     }
   },
 
-  ['source'](node) {
-    const child = node.children[0];
-    return {
-      type: 'Source',
-      reference: transformCSTtoAST(child, transformers),
-    };
-  },
+  ['http-source']: transformSource,
+
+  ['message-source']: transformSource,
 
   ['header-reference'](node) {
     const tokenNode = node.children.find((c) => c.type === 'token');

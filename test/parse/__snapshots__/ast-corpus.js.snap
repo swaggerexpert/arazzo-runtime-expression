@@ -111,40 +111,6 @@ exports[`parse ast-corpus $inputs.username 1`] = `
 }
 `;
 
-exports[`parse ast-corpus $message.body 1`] = `
-{
-  "type": "MessageExpression",
-  "source": {
-    "type": "Source",
-    "reference": {
-      "type": "BodyReference",
-    },
-  },
-}
-`;
-
-exports[`parse ast-corpus $message.body#/status 1`] = `
-{
-  "type": "MessageExpression",
-  "source": {
-    "type": "Source",
-    "reference": {
-      "type": "BodyReference",
-      "jsonPointer": {
-        "type": "JsonPointer",
-        "value": "/status",
-        "referenceTokens": [
-          {
-            "type": "ReferenceToken",
-            "value": "status",
-          },
-        ],
-      },
-    },
-  },
-}
-`;
-
 exports[`parse ast-corpus $message.header.content-type 1`] = `
 {
   "type": "MessageExpression",
@@ -153,19 +119,6 @@ exports[`parse ast-corpus $message.header.content-type 1`] = `
     "reference": {
       "type": "HeaderReference",
       "token": "content-type",
-    },
-  },
-}
-`;
-
-exports[`parse ast-corpus $message.path.id 1`] = `
-{
-  "type": "MessageExpression",
-  "source": {
-    "type": "Source",
-    "reference": {
-      "type": "PathReference",
-      "name": "id",
     },
   },
 }
@@ -234,19 +187,6 @@ exports[`parse ast-corpus $message.payload#/user/id 1`] = `
           },
         ],
       },
-    },
-  },
-}
-`;
-
-exports[`parse ast-corpus $message.query.page 1`] = `
-{
-  "type": "MessageExpression",
-  "source": {
-    "type": "Source",
-    "reference": {
-      "type": "QueryReference",
-      "name": "page",
     },
   },
 }
