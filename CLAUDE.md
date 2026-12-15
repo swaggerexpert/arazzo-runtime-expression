@@ -12,6 +12,8 @@ npm run build:es         # Build ES modules only (to es/ directory)
 npm run build:cjs        # Build CommonJS modules only (to cjs/ directory)
 npm run build:types      # Copy types/index.d.ts to types/index.d.cts (also runs on npm pack)
 npm test                 # Run all tests with Mocha
+npm run test:artifacts   # Smoke test the built CommonJS and ES modules (run npm run build first)
+npm run test:types       # Type check the typings as CommonJS and ES module consumers (run npm run build first)
 npm run test:watch       # Run tests in watch mode
 npm run lint             # Lint (ESLint + Prettier)
 npm run lint:fix         # Lint and fix (ESLint + Prettier)
