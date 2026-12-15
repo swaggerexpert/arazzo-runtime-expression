@@ -12,7 +12,8 @@ class CSTTranslator extends AST {
     this.callbacks['literal-char'] = cstCallback('literal-char');
     // main expression grammar rules
     this.callbacks['expression'] = cstCallback('expression');
-    this.callbacks['source'] = cstCallback('source');
+    this.callbacks['http-source'] = cstCallback('http-source');
+    this.callbacks['message-source'] = cstCallback('message-source');
     this.callbacks['header-reference'] = cstCallback('header-reference');
     this.callbacks['query-reference'] = cstCallback('query-reference');
     this.callbacks['path-reference'] = cstCallback('path-reference');

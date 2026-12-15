@@ -1,6 +1,6 @@
 import { assert } from 'chai';
 
-import { test } from '../src/index.js';
+import { extract, interpolate, parse, test } from '../src/index.js';
 
 describe('test', function () {
   it('should detect expression', function () {
@@ -30,7 +30,6 @@ describe('test', function () {
     assert.isTrue(test('$components.parameters.foo'));
     assert.isTrue(test('$self'));
     assert.isTrue(test('$message.header.content-type'));
-    assert.isTrue(test('$message.body#/status'));
     assert.isTrue(test('$message.payload'));
     assert.isTrue(test('$message.payload#/user/id'));
   });
@@ -44,6 +43,40 @@ describe('test', function () {
     assert.isFalse(test(1));
     assert.isFalse(test(null));
     assert.isFalse(test(undefined));
+  });
+
+  context('given reference not applicable to the source', function () {
+    const invalidExpressions = [
+      '$request.payload',
+      '$request.payload#/id',
+      '$response.payload',
+      '$response.payload#/id',
+      '$message.body',
+      '$message.body#/status',
+      '$message.query.page',
+      '$message.path.id',
+    ];
+
+    invalidExpressions.forEach((expression) => {
+      it(`should reject ${expression}`, function () {
+        assert.isFalse(test(expression));
+        // test() also returns false when translation fails, so check the grammar on its own
+        assert.isFalse(parse(expression, { translator: null }).result.success);
+      });
+
+      it(`should treat template containing ${expression} as invalid`, function () {
+        const template = `{$url} {${expression}}`;
+        const resolver = () => 'value';
+
+        assert.deepEqual(extract(template), []);
+        assert.deepEqual(extract(template, { strict: false }), ['$url']);
+        assert.strictEqual(interpolate(template, resolver), template);
+        assert.strictEqual(
+          interpolate(template, resolver, { strict: false }),
+          `value {${expression}}`,
+        );
+      });
+    });
   });
 
   it('should reject expressions containing { or } in name part', function () {

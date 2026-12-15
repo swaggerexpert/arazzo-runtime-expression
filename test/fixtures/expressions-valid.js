@@ -39,10 +39,6 @@ const validExpressions = [
 
   // Message expressions
   '$message.header.content-type',
-  '$message.query.page',
-  '$message.path.id',
-  '$message.body',
-  '$message.body#/status',
   '$message.payload',
   '$message.payload#/user/id',
   '$message.payload#/data/items/0',

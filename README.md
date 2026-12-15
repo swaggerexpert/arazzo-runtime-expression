@@ -18,6 +18,10 @@ It supports Runtime Expressions defined in following Arazzo specification versio
 - [Arazzo 1.0.1](https://spec.openapis.org/arazzo/v1.0.1.html)
 - [Arazzo 1.1.0](https://spec.openapis.org/arazzo/v1.1.0.html)
 
+The grammar is deliberately stricter than the ABNF published in these versions, which accepts combinations
+the specification never documents. `$request` and `$response` don't accept `payload`, and `$message` accepts only
+`header` and `payload`. This follows [OAI/Arazzo-Specification#691](https://github.com/OAI/Arazzo-Specification/pull/691).
+
 <table>
   <tr>
     <td align="right" valign="middle">
@@ -397,15 +401,16 @@ The runtime expression is defined by the following [ABNF](https://tools.ietf.org
 ```abnf
 ; Arazzo runtime expression ABNF syntax
 ; Rule order mirrors the Arazzo 1.1.0 specification (Runtime Expressions section).
+; The http-source / message-source split follows https://github.com/OAI/Arazzo-Specification/pull/691.
 
 ; Top-level expression
 expression = (
     "$url" /
     "$method" /
     "$statusCode" /
-    "$request." source /
-    "$response." source /
-    "$message." source /
+    "$request." http-source /
+    "$response." http-source /
+    "$message." message-source /
     "$inputs." inputs-reference /
     "$outputs." outputs-reference /
     "$steps." steps-reference /
@@ -415,8 +420,13 @@ expression = (
     "$self"
   )
 
-; Request/Response/Message sources
-source                  = ( header-reference / query-reference / path-reference / body-reference / payload-reference )
+; HTTP request/response sources
+http-source             = ( header-reference / query-reference / path-reference / body-reference )
+
+; Message sources (AsyncAPI)
+message-source          = ( header-reference / payload-reference )
+
+; Source references
 header-reference        = "header." token
 query-reference         = "query." name
 path-reference          = "path." name
