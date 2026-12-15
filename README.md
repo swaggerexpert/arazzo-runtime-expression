@@ -49,6 +49,7 @@ the specification never documents. `$request` and `$response` don't accept `payl
     - [Validation](#validation)
     - [Errors](#errors)
     - [Grammar](#grammar)
+  - [Upgrading to 4.0](#upgrading-to-40)
 - [More about Arazzo runtime expressions](#more-about-arazzo-runtime-expressions)
 - [License](#license)
 
@@ -393,6 +394,36 @@ grammar.toString();
 // or
 String(grammar);
 ```
+
+### Upgrading to 4.0
+
+The following expressions are no longer valid, because the Arazzo specification never documents them:
+
+Expression | What to use instead
+---|:---|
+`$request.payload`, `$response.payload` | `$request.body`, `$response.body`
+`$message.body` | `$message.payload`
+`$message.query.*`, `$message.path.*` | No equivalent; `$message` has only `header` and `payload`
+
+**Check your templates.** In strict mode, which is the default, one invalid expression makes the whole template invalid,
+without an error: `extract` returns an empty array and `interpolate` returns the template unchanged.
+To find the affected templates, report their invalid expressions in tolerant mode:
+
+```js
+import { extract } from '@swaggerexpert/arazzo-runtime-expression';
+
+const findInvalid = (template) => {
+  const invalid = [];
+  extract(template, { strict: false, onError: ({ text }) => invalid.push(text) });
+  return invalid;
+};
+
+findInvalid('id={$message.body#/id}&token={$inputs.token}'); // => ['{$message.body#/id}']
+findInvalid('id={$message.payload#/id}&token={$inputs.token}'); // => []
+```
+
+If you use `CSTTranslator` or `XMLTranslator`, the `source` node is now named `http-source` in `$request` and `$response`
+expressions, and `message-source` in `$message` expressions. The AST is unchanged.
 
 ## More about Arazzo runtime expressions
 
