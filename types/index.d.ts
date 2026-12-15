@@ -297,15 +297,14 @@ export class Trace {
 /**
  * Expectations - Array of expected tokens at parse failure point
  */
-export class Expectations extends Array<string> {
+export interface Expectations extends Array<string> {
   toString(): string;
 }
 
 /**
  * Stats - For collecting parse statistics
  */
-export class Stats {
-  constructor();
+export interface Stats {
   displayStats(): string;
 }
 
