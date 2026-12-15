@@ -77,7 +77,7 @@
   "devDependencies": {
     "@babel/cli": "=8.1.7",
     "@babel/core": "=8.1.4",
-    "@babel/preset-env": "=8.1.4",
+    "@babel/preset-env": "=8.1.5",
     "@commitlint/cli": "=21.3.0",
     "@commitlint/config-conventional": "=21.3.0",
     "@eslint/js": "=10.0.1",
