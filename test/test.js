@@ -34,6 +34,12 @@ describe('test', function () {
     assert.isTrue(test('$message.payload#/user/id'));
   });
 
+  it('should not detect expression not starting with $', function () {
+    assert.isFalse(test(' $url'));
+    assert.isFalse(test('{$url}'));
+    assert.isFalse(test('url'));
+  });
+
   it('should not detect expression', function () {
     assert.isFalse(test(''));
     assert.isFalse(test('1'));
