@@ -28,6 +28,53 @@ describe('parse', function () {
         assert.isTrue(parseResult.result.success);
         expect(parseResult.tree).toMatchSnapshot();
       });
+
+      context('given keywords in non-canonical case', function () {
+        [
+          ['$URL', '$url'],
+          ['$Method', '$method'],
+          ['$STATUSCODE', '$statusCode'],
+          ['$statuscode', '$statusCode'],
+          ['$SELF', '$self'],
+          ['$Request.Header.Accept', '$request.header.Accept'],
+          ['$REQUEST.QUERY.pageSize', '$request.query.pageSize'],
+          ['$Request.Path.userId', '$request.path.userId'],
+          ['$RESPONSE.BODY#/userId', '$response.body#/userId'],
+          ['$Message.Payload#/userId', '$message.payload#/userId'],
+          ['$INPUTS.userName', '$inputs.userName'],
+          ['$Outputs.userName', '$outputs.userName'],
+          ['$Steps.getUser.OUTPUTS.userName', '$steps.getUser.outputs.userName'],
+          ['$Workflows.getUser.INPUTS.userName', '$workflows.getUser.inputs.userName'],
+          ['$workflows.getUser.Outputs.userName', '$workflows.getUser.outputs.userName'],
+          ['$WORKFLOWS.getUser.Steps.stepOne', '$workflows.getUser.steps.stepOne'],
+          ['$SourceDescriptions.petStore.getPet', '$sourceDescriptions.petStore.getPet'],
+          ['$Components.Parameters.userName', '$components.parameters.userName'],
+          ['$components.SUCCESSACTIONS.endFlow', '$components.successActions.endFlow'],
+          ['$components.failureactions.retryFlow', '$components.failureActions.retryFlow'],
+        ].forEach(([expression, canonical]) => {
+          specify(`should translate ${expression} to the same AST as ${canonical}`, function () {
+            const { result, tree } = parse(expression);
+
+            assert.isTrue(result.success);
+            assert.isDefined(tree);
+            assert.deepEqual(tree, parse(canonical).tree);
+          });
+        });
+
+        specify('should keep the case of names and ids', function () {
+          assert.deepEqual(parse('$STEPS.getUser.OUTPUTS.userName#/firstName').tree, {
+            type: 'StepsExpression',
+            stepId: 'getUser',
+            field: 'outputs',
+            outputName: 'userName',
+            jsonPointer: {
+              type: 'JsonPointer',
+              value: '/firstName',
+              referenceTokens: [{ type: 'ReferenceToken', value: 'firstName' }],
+            },
+          });
+        });
+      });
     });
   });
 });

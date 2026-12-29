@@ -52,14 +52,22 @@ const transformSource = (node) => ({
   reference: transformCSTtoAST(node.children[0], transformers),
 });
 
+// Canonical spelling of the `component-type` literals, which the grammar matches in any case.
+const componentTypes = {
+  parameters: 'parameters',
+  successactions: 'successActions',
+  failureactions: 'failureActions',
+};
+
 const transformers = {
   ['expression'](node) {
-    const text = node.text;
+    // quoted ABNF literals are case-insensitive (RFC 5234, section 2.3)
+    const text = node.text.toLowerCase();
 
     // Literal expressions
     if (text === '$url') return { type: 'UrlExpression' };
     if (text === '$method') return { type: 'MethodExpression' };
-    if (text === '$statusCode') return { type: 'StatusCodeExpression' };
+    if (text === '$statuscode') return { type: 'StatusCodeExpression' };
     if (text === '$self') return { type: 'SelfExpression' };
 
     // Source expressions (request/response/message)
@@ -102,7 +110,7 @@ const transformers = {
       const refNode = node.children.find((c) => c.type === 'workflows-reference');
       return transformCSTtoAST(refNode, transformers);
     }
-    if (text.startsWith('$sourceDescriptions.')) {
+    if (text.startsWith('$sourcedescriptions.')) {
       const refNode = node.children.find((c) => c.type === 'source-reference');
       return transformCSTtoAST(refNode, transformers);
     }
@@ -110,6 +118,8 @@ const transformers = {
       const refNode = node.children.find((c) => c.type === 'components-reference');
       return transformCSTtoAST(refNode, transformers);
     }
+
+    throw new Error(`No transformer for expression: ${node.text}`);
   },
 
   ['http-source']: transformSource,
@@ -240,7 +250,7 @@ const transformers = {
     const result = {
       type: 'WorkflowsExpression',
       workflowId: workflowIdNode.text,
-      field: fieldNode.text,
+      field: fieldNode.text.toLowerCase(),
       fieldName: fieldNameNode.text,
     };
 
@@ -275,7 +285,7 @@ const transformers = {
 
     return {
       type: 'ComponentsExpression',
-      componentType: typeNode.text,
+      componentType: componentTypes[typeNode.text.toLowerCase()],
       componentName: nameNode.text,
     };
   },

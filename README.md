@@ -284,6 +284,9 @@ import { parse, ASTTranslator } from '@swaggerexpert/arazzo-runtime-expression';
 const { tree: ast } = parse('$request.header.accept', { translator: new ASTTranslator() });
 ```
 
+Keywords of the runtime expression are matched case-insensitively, as defined by [RFC 5234](https://datatracker.ietf.org/doc/html/rfc5234#section-2.3),
+and normalized in AST: `$URL` produces the same AST as `$url`. Names and ids keep their case.
+
 AST tree has a shape documented by [TypeScript typings (ASTNode)](https://github.com/swaggerexpert/arazzo-runtime-expression/blob/main/types/index.d.ts).
 
 ###### XML translator
