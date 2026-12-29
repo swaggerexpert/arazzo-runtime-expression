@@ -151,7 +151,7 @@ occurrence with a value produced by a **resolver** callback, while preserving al
 
 Because this package is a parser and has no knowledge of the runtime context (HTTP messages, workflow
 inputs/outputs, etc.), you supply the resolution logic through the `resolver` callback. The callback
-receives the raw expression (e.g. `$inputs.name`) and returns its value.
+receives the expression (e.g. `$inputs.name`) and returns its value.
 
 ```js
 import { interpolate } from '@swaggerexpert/arazzo-runtime-expression';
@@ -168,21 +168,8 @@ interpolate('client_id={$inputs.clientId}&grant_type={$inputs.grantType}', (expr
 interpolate('no expressions here', () => 'X'); // => 'no expressions here'
 ```
 
-The resolver receives the expression as written in the template. Keywords are case-insensitive, so `{$INPUTS.clientId}`
-is a valid expression as well, but it isn't found in a lookup table keyed by `$inputs.clientId`. To resolve expressions
-regardless of the case of their keywords, parse them and use the AST, where keywords are normalized:
-
-```js
-import { interpolate, parse } from '@swaggerexpert/arazzo-runtime-expression';
-
-const inputs = { clientId: 'abc' };
-const resolver = (expression) => {
-  const { tree } = parse(expression);
-  return tree.type === 'InputsExpression' ? inputs[tree.name] : undefined;
-};
-
-interpolate('client_id={$INPUTS.clientId}', resolver); // => 'client_id=abc'
-```
+Keywords of the expression passed to the resolver are normalized to their canonical spelling, so `{$INPUTS.clientId}`
+is resolved as `$inputs.clientId`. Names and ids are passed as written.
 
 Resolved values are stringified before being spliced into the template. The default stringification
 renders `undefined` and `null` as an empty string, uses strings as-is, serializes objects with

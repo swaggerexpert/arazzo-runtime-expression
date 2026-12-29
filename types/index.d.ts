@@ -421,6 +421,7 @@ export function extract(str: string, options?: ExtractOptions): string[];
 
 /**
  * Resolves a single runtime expression to its value during interpolation.
+ * Receives the expression with keywords in canonical spelling, e.g. `$inputs.id` for `{$INPUTS.id}`.
  */
 export type InterpolateResolver = (expression: string) => unknown;
 

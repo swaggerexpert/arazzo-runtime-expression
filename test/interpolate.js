@@ -17,6 +17,18 @@ describe('interpolate', function () {
     assert.deepEqual(seen, ['$url', '$method']);
   });
 
+  it('should pass the expression with normalized keywords to the resolver', function () {
+    const values = { '$inputs.clientId': 'abc' };
+    const resolver = (expression) => values[expression];
+
+    assert.strictEqual(interpolate('id={$INPUTS.clientId}', resolver), 'id=abc');
+    assert.strictEqual(
+      interpolate('{"id": "{$Inputs.clientId}"}', resolver, { strict: false }),
+      '{"id": "abc"}',
+    );
+    assert.strictEqual(interpolate('id={$inputs.CLIENTID}', resolver), 'id=');
+  });
+
   it('should interpolate multiple expressions', function () {
     const values = { '$inputs.clientId': 'abc', '$inputs.grantType': 'code' };
     const result = interpolate(

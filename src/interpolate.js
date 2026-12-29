@@ -2,6 +2,7 @@ import { Parser } from 'apg-lite';
 
 import Grammar from './grammar.js';
 import CSTTranslator from './parse/translators/CSTTranslator.js';
+import normalize from './normalize.js';
 import scan, { invalidAttemptInfo } from './scanner.js';
 
 const grammar = new Grammar();
@@ -31,7 +32,8 @@ const defaultOnError = ({ text }) => text;
  * Interpolate (transclude) runtime expressions embedded in a template string.
  *
  * Every `{expression}` occurrence is replaced by the value returned from the
- * `resolver` callback, stringified via `stringify`. Literal characters are
+ * `resolver` callback, stringified via `stringify`. The callback receives the
+ * expression with its keywords in canonical spelling. Literal characters are
  * preserved verbatim. When the template cannot be parsed as an
  * expression-string (e.g. it contains unbalanced `{`/`}`), it is returned
  * unchanged, mirroring the leniency of `extract`.
@@ -74,7 +76,7 @@ const interpolate = (
 
     for (const token of scan(template)) {
       if (token.type === 'expression') {
-        output += stringify(resolver(token.expression));
+        output += stringify(resolver(normalize(token.expression)));
       } else if (token.type === 'invalid') {
         const replacement = onError(invalidAttemptInfo(token));
 
@@ -110,7 +112,7 @@ const interpolate = (
         : undefined;
 
     if (exprNode) {
-      output += stringify(resolver(exprNode.text));
+      output += stringify(resolver(normalize(exprNode.text)));
     } else {
       // literal-char, or a defensive fallback should the CST ever lack the
       // expected expression child - emit the node text verbatim.
