@@ -97,6 +97,11 @@ test(expressions[0]); // => true
 parse(expressions[0]); // => { result, tree }
 ```
 
+Keywords of extracted expressions are normalized to their canonical spelling, so `$inputs.clientId` is returned for
+`{$INPUTS.clientId}`. Names and ids are returned as written, and so is everything after the source name in
+`$sourceDescriptions` expressions. An extracted expression may therefore differ from the text of the template; to replace
+expressions with values, use [interpolate](#interpolation).
+
 By default, extraction is **strict** and all-or-nothing: the whole string must consist of literal text
 and valid `{expression}` patterns. Literal `{` and `}` characters are not allowed, so if any part of the
 string doesn't fit (e.g. JSON braces, a stray `}` or an invalid expression), an empty array is returned,
@@ -169,7 +174,8 @@ interpolate('no expressions here', () => 'X'); // => 'no expressions here'
 ```
 
 Keywords of the expression passed to the resolver are normalized to their canonical spelling, so `{$INPUTS.clientId}`
-is resolved as `$inputs.clientId`. Names and ids are passed as written. `extract` returns expressions in the same form.
+is resolved as `$inputs.clientId`. Names and ids are passed as written, and so is everything after the source name in
+`$sourceDescriptions` expressions. `extract` returns expressions in the same form.
 
 Resolved values are stringified before being spliced into the template. The default stringification
 renders `undefined` and `null` as an empty string, uses strings as-is, serializes objects with
