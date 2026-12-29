@@ -53,11 +53,7 @@ const transformSource = (node) => ({
 });
 
 // Canonical spelling of the `component-type` literals, which the grammar matches in any case.
-const componentTypes = {
-  parameters: 'parameters',
-  successactions: 'successActions',
-  failureactions: 'failureActions',
-};
+const componentTypes = ['parameters', 'successActions', 'failureActions'];
 
 const transformers = {
   ['expression'](node) {
@@ -283,9 +279,17 @@ const transformers = {
     const typeNode = node.children.find((c) => c.type === 'component-type');
     const nameNode = node.children.find((c) => c.type === 'component-name');
 
+    const componentType = componentTypes.find(
+      (type) => type.toLowerCase() === typeNode.text.toLowerCase(),
+    );
+
+    if (!componentType) {
+      throw new Error(`Unknown component type: ${typeNode.text}`);
+    }
+
     return {
       type: 'ComponentsExpression',
-      componentType: componentTypes[typeNode.text.toLowerCase()],
+      componentType,
       componentName: nameNode.text,
     };
   },

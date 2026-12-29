@@ -61,6 +61,22 @@ describe('parse', function () {
           });
         });
 
+        specify(
+          'should keep source reference as written and normalize steps reference',
+          function () {
+            assert.deepEqual(parse('$sourceDescriptions.petStore.getPet.STEPS.stepOne').tree, {
+              type: 'SourceDescriptionsExpression',
+              sourceName: 'petStore',
+              reference: 'getPet.STEPS.stepOne',
+              stepsReference: {
+                type: 'WorkflowsStepsExpression',
+                workflowId: 'getPet',
+                stepId: 'stepOne',
+              },
+            });
+          },
+        );
+
         specify('should keep the case of names and ids', function () {
           assert.deepEqual(parse('$STEPS.getUser.OUTPUTS.userName#/firstName').tree, {
             type: 'StepsExpression',

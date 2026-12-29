@@ -168,6 +168,22 @@ interpolate('client_id={$inputs.clientId}&grant_type={$inputs.grantType}', (expr
 interpolate('no expressions here', () => 'X'); // => 'no expressions here'
 ```
 
+The resolver receives the expression as written in the template. Keywords are case-insensitive, so `{$INPUTS.clientId}`
+is a valid expression as well, but it isn't found in a lookup table keyed by `$inputs.clientId`. To resolve expressions
+regardless of the case of their keywords, parse them and use the AST, where keywords are normalized:
+
+```js
+import { interpolate, parse } from '@swaggerexpert/arazzo-runtime-expression';
+
+const inputs = { clientId: 'abc' };
+const resolver = (expression) => {
+  const { tree } = parse(expression);
+  return tree.type === 'InputsExpression' ? inputs[tree.name] : undefined;
+};
+
+interpolate('client_id={$INPUTS.clientId}', resolver); // => 'client_id=abc'
+```
+
 Resolved values are stringified before being spliced into the template. The default stringification
 renders `undefined` and `null` as an empty string, uses strings as-is, serializes objects with
 `JSON.stringify` and coerces everything else via `String()`. This can be customized via the
@@ -285,7 +301,9 @@ const { tree: ast } = parse('$request.header.accept', { translator: new ASTTrans
 ```
 
 Keywords of the runtime expression are matched case-insensitively, as defined by [RFC 5234](https://datatracker.ietf.org/doc/html/rfc5234#section-2.3),
-and normalized in AST: `$URL` produces the same AST as `$url`. Names and ids keep their case.
+and normalized in AST: `$URL` produces the same AST as `$url`. Names and ids keep their case, except for header names, which are lowercased.
+The `reference` of a `$sourceDescriptions` expression is opaque and is kept as written; when it refers to a step
+of a workflow, `stepsReference` contains its parsed form.
 
 AST tree has a shape documented by [TypeScript typings (ASTNode)](https://github.com/swaggerexpert/arazzo-runtime-expression/blob/main/types/index.d.ts).
 
