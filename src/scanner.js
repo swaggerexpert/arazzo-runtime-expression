@@ -1,4 +1,3 @@
-import test from './test/index.js';
 import normalize from './normalize.js';
 import ArazzoRuntimeExpressionParseError from './errors/ArazzoRuntimeExpressionParseError.js';
 
@@ -56,14 +55,11 @@ const scan = (str) => {
       const expression = text.slice(1, -1);
       const length = end + 1 - start;
 
-      if (test(expression)) {
-        tokens.push({
-          type: 'expression',
-          text,
-          expression: normalize(expression),
-          start,
-          length,
-        });
+      // validates and normalizes in a single parse
+      const normalized = normalize(expression);
+
+      if (normalized !== undefined) {
+        tokens.push({ type: 'expression', text, expression: normalized, start, length });
       } else {
         tokens.push({ type: 'invalid', text, expression, terminated: true, start, length });
       }

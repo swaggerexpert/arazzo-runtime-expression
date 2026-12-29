@@ -49,7 +49,8 @@ export const normalizeNode = (node) => {
 };
 
 /**
- * Normalize keywords of a valid runtime expression to their canonical spelling.
+ * Normalize keywords of a runtime expression to their canonical spelling.
+ * Returns undefined when the expression is invalid.
  *
  * @example
  *
@@ -57,7 +58,10 @@ export const normalizeNode = (node) => {
  *
  * @private
  */
-const normalize = (expression) =>
-  normalizeNode(parse(expression, { translator: new CSTTranslator() }).tree);
+const normalize = (expression) => {
+  const { tree } = parse(expression, { translator: new CSTTranslator() });
+
+  return tree && normalizeNode(tree);
+};
 
 export default normalize;

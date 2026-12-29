@@ -14,7 +14,8 @@ export const literalSpellings = new Map();
 // spelling of the words the literals consist of, e.g. `outputs` for ".outputs."
 const keywordSpellings = new Map();
 
-const keywordPattern = /\$?[a-z]+/gi;
+// at least two letters, as single ones are the hexadecimal digits of HEXDIG
+const keywordPattern = /\$?[a-z]{2,}/gi;
 
 for (const [, literal] of String(new Grammar()).matchAll(/"([^"\n]*)"/g)) {
   const key = literal.toLowerCase();

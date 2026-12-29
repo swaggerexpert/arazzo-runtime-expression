@@ -1,6 +1,7 @@
 import { assert } from 'chai';
 
 import normalize, { valueRules } from '../src/normalize.js';
+import { normalizeLiterals } from '../src/literals.js';
 import { CSTTranslator, Grammar, parse } from '../src/index.js';
 import validExpressions from './fixtures/expressions-valid.js';
 
@@ -76,6 +77,15 @@ describe('normalize', function () {
     );
     // rules without a CST node are not recognized
     assert.containsAllKeys(new CSTTranslator().callbacks, [...valueRules, ...keywordRules]);
+  });
+
+  it('should return undefined for an invalid expression', function () {
+    assert.isUndefined(normalize('$inputs.'));
+    assert.isUndefined(normalize(''));
+  });
+
+  it('should not take hexadecimal digits of the grammar for keywords', function () {
+    assert.strictEqual(normalizeLiterals('a.b.HEADER.f'), 'a.b.header.f');
   });
 
   it('should not change expressions in canonical spelling', function () {
