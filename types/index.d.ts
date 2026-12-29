@@ -415,7 +415,8 @@ export interface ExtractOptions {
 export type ExtractOnError = (info: InterpolateErrorInfo) => unknown;
 
 /**
- * Extract runtime expressions from a string containing embedded {expression} patterns
+ * Extract runtime expressions from a string containing embedded {expression} patterns.
+ * Keywords are returned in canonical spelling, e.g. `$inputs.id` for `{$INPUTS.id}`.
  */
 export function extract(str: string, options?: ExtractOptions): string[];
 

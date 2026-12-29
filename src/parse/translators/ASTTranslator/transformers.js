@@ -1,6 +1,7 @@
 import { Parser } from 'apg-lite';
 
 import Grammar from '../../../grammar.js';
+import { normalizeLiterals } from '../../../literals.js';
 import CSTTranslator from '../CSTTranslator.js';
 
 const grammar = new Grammar();
@@ -51,9 +52,6 @@ const transformSource = (node) => ({
   type: 'Source',
   reference: transformCSTtoAST(node.children[0], transformers),
 });
-
-// Canonical spelling of the `component-type` literals, which the grammar matches in any case.
-const componentTypes = ['parameters', 'successActions', 'failureActions'];
 
 const transformers = {
   ['expression'](node) {
@@ -246,7 +244,7 @@ const transformers = {
     const result = {
       type: 'WorkflowsExpression',
       workflowId: workflowIdNode.text,
-      field: fieldNode.text.toLowerCase(),
+      field: normalizeLiterals(fieldNode.text),
       fieldName: fieldNameNode.text,
     };
 
@@ -279,17 +277,9 @@ const transformers = {
     const typeNode = node.children.find((c) => c.type === 'component-type');
     const nameNode = node.children.find((c) => c.type === 'component-name');
 
-    const componentType = componentTypes.find(
-      (type) => type.toLowerCase() === typeNode.text.toLowerCase(),
-    );
-
-    if (!componentType) {
-      throw new Error(`Unknown component type: ${typeNode.text}`);
-    }
-
     return {
       type: 'ComponentsExpression',
-      componentType,
+      componentType: normalizeLiterals(typeNode.text),
       componentName: nameNode.text,
     };
   },

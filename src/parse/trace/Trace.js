@@ -1,21 +1,14 @@
 import { Trace as BaseTrace, identifiers as id } from 'apg-lite';
 
-import Grammar from '../../grammar.js';
+import { literalSpellings } from '../../literals.js';
 import Expectations from './Expectations.js';
-
-// TLS (case-insensitive literal) opcodes store the string lowercased; the grammar source
-// keeps the spelling it is written with (e.g. "$statusCode"), so expectations use that.
-const literalSpellings = new Map();
-for (const [, literal] of String(new Grammar()).matchAll(/"([^"\n]*)"/g)) {
-  const key = literal.toLowerCase();
-  if (!literalSpellings.has(key)) literalSpellings.set(key, literal);
-}
 
 const hex = (code) => code.toString(16).toUpperCase().padStart(2, '0');
 
 const describeTerminal = (op) => {
   switch (op.type) {
     case id.TLS: {
+      // case-insensitive literal, stored lowercased; expectations use the spelling of the grammar
       const literal = String.fromCodePoint(...op.string);
       return literalSpellings.get(literal) ?? literal;
     }

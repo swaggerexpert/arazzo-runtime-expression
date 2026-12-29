@@ -2,7 +2,7 @@ import { Parser } from 'apg-lite';
 
 import Grammar from './grammar.js';
 import CSTTranslator from './parse/translators/CSTTranslator.js';
-import normalize from './normalize.js';
+import { normalizeNode } from './normalize.js';
 import scan, { invalidAttemptInfo } from './scanner.js';
 
 const grammar = new Grammar();
@@ -76,7 +76,7 @@ const interpolate = (
 
     for (const token of scan(template)) {
       if (token.type === 'expression') {
-        output += stringify(resolver(normalize(token.expression)));
+        output += stringify(resolver(token.expression));
       } else if (token.type === 'invalid') {
         const replacement = onError(invalidAttemptInfo(token));
 
@@ -112,7 +112,7 @@ const interpolate = (
         : undefined;
 
     if (exprNode) {
-      output += stringify(resolver(normalize(exprNode.text)));
+      output += stringify(resolver(normalizeNode(exprNode)));
     } else {
       // literal-char, or a defensive fallback should the CST ever lack the
       // expected expression child - emit the node text verbatim.

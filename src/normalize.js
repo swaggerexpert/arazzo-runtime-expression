@@ -1,40 +1,55 @@
-const keywords = new Map(
-  [
-    '$url',
-    '$method',
-    '$statusCode',
-    '$self',
-    '$request',
-    '$response',
-    '$message',
-    '$inputs',
-    '$outputs',
-    '$steps',
-    '$workflows',
-    '$sourceDescriptions',
-    '$components',
-    'header',
-    'query',
-    'path',
-    'body',
-    'payload',
-    'inputs',
-    'outputs',
-    'steps',
-    'parameters',
-    'successActions',
-    'failureActions',
-  ].map((keyword) => [keyword.toLowerCase(), keyword]),
-);
+import parse from './parse/index.js';
+import CSTTranslator from './parse/translators/CSTTranslator.js';
+import { normalizeLiterals } from './literals.js';
 
-const normalizeKeyword = (text) => keywords.get(text.toLowerCase()) ?? text;
-const normalizeLastKeyword = (match, prefix, keyword) => prefix + normalizeKeyword(keyword);
+/**
+ * Grammar rules matching names, ids and other values that are kept as written.
+ *
+ * @private
+ */
+export const valueRules = new Set([
+  'token',
+  'name',
+  'json-pointer',
+  'input-name',
+  'output-name',
+  'step-id',
+  'workflow-id',
+  'workflow-field-name',
+  'source-name',
+  'source-reference-id',
+  'component-name',
+]);
+
+/**
+ * Get text of an `expression` CST node with keywords in their canonical spelling.
+ *
+ * The grammar matches keywords in any case. All text of the node that doesn't belong
+ * to a value rule is matched by quoted literals, i.e. it consists of keywords.
+ *
+ * @private
+ */
+export const normalizeNode = (node) => {
+  if (valueRules.has(node.type)) return node.text;
+
+  let output = '';
+  let offset = 0; // in node.text
+  let position = node.start; // in the units of CST positions
+
+  for (const child of node.children) {
+    // text between children is ASCII, so its length is the same in both units
+    const childOffset = offset + child.start - position;
+
+    output += normalizeLiterals(node.text.slice(offset, childOffset)) + normalizeNode(child);
+    offset = childOffset + child.text.length;
+    position = child.start + child.length;
+  }
+
+  return output + normalizeLiterals(node.text.slice(offset));
+};
 
 /**
  * Normalize keywords of a valid runtime expression to their canonical spelling.
- *
- * The grammar matches keywords in any case. Names, ids and the opaque reference
- * of `$sourceDescriptions` are kept as written.
  *
  * @example
  *
@@ -43,9 +58,6 @@ const normalizeLastKeyword = (match, prefix, keyword) => prefix + normalizeKeywo
  * @private
  */
 const normalize = (expression) =>
-  expression
-    .replace(/^\$[a-z]+/i, normalizeKeyword)
-    .replace(/^(\$(?:request|response|message|components)\.)([a-z]+)/i, normalizeLastKeyword)
-    .replace(/^(\$(?:steps|workflows)\.[a-z0-9_-]+\.)([a-z]+)/i, normalizeLastKeyword);
+  normalizeNode(parse(expression, { translator: new CSTTranslator() }).tree);
 
 export default normalize;

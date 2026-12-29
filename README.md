@@ -169,7 +169,7 @@ interpolate('no expressions here', () => 'X'); // => 'no expressions here'
 ```
 
 Keywords of the expression passed to the resolver are normalized to their canonical spelling, so `{$INPUTS.clientId}`
-is resolved as `$inputs.clientId`. Names and ids are passed as written.
+is resolved as `$inputs.clientId`. Names and ids are passed as written. `extract` returns expressions in the same form.
 
 Resolved values are stringified before being spliced into the template. The default stringification
 renders `undefined` and `null` as an empty string, uses strings as-is, serializes objects with

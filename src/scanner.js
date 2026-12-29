@@ -1,4 +1,5 @@
 import test from './test/index.js';
+import normalize from './normalize.js';
 import ArazzoRuntimeExpressionParseError from './errors/ArazzoRuntimeExpressionParseError.js';
 
 /**
@@ -16,6 +17,7 @@ import ArazzoRuntimeExpressionParseError from './errors/ArazzoRuntimeExpressionP
  *  - { type: 'invalid', text, expression, terminated, start, length }
  *
  * `text` is always the raw span; `expression` is the span without the braces.
+ * Keywords of a valid `expression` are normalized to their canonical spelling.
  *
  * @private
  */
@@ -55,7 +57,13 @@ const scan = (str) => {
       const length = end + 1 - start;
 
       if (test(expression)) {
-        tokens.push({ type: 'expression', text, expression, start, length });
+        tokens.push({
+          type: 'expression',
+          text,
+          expression: normalize(expression),
+          start,
+          length,
+        });
       } else {
         tokens.push({ type: 'invalid', text, expression, terminated: true, start, length });
       }
