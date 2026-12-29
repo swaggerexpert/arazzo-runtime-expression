@@ -2,6 +2,7 @@ import { Parser } from 'apg-lite';
 
 import Grammar from './grammar.js';
 import CSTTranslator from './parse/translators/CSTTranslator.js';
+import { normalizeNode } from './normalize.js';
 import scan, { invalidAttemptInfo } from './scanner.js';
 
 const grammar = new Grammar();
@@ -16,6 +17,9 @@ const grammar = new Grammar();
  * when given, with the same information `interpolate` passes to its `onError`;
  * its return value is ignored, as there is nothing to replace. `onError` is
  * ignored in strict mode.
+ *
+ * Keywords of the extracted expressions are normalized to their canonical spelling,
+ * the same way as `interpolate` passes them to its `resolver`.
  *
  * @example
  *
@@ -60,7 +64,7 @@ const extract = (str, { strict = true, onError } = {}) => {
     if (node.type === 'embedded-expression') {
       const exprNode = node.children.find((c) => c.type === 'expression');
       if (exprNode) {
-        expressions.push(exprNode.text);
+        expressions.push(normalizeNode(exprNode));
       }
     }
     for (const child of node.children || []) {

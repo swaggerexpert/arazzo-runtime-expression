@@ -44,6 +44,12 @@ This library parses, validates, and extracts [Arazzo Runtime Expressions](https:
 
 - **`src/interpolate.js`** - Replaces runtime expressions in template strings with values returned by a resolver.
 
+- **`src/normalize.js`** - Normalizes keywords of a valid expression to their canonical spelling, for `extract` and
+  `interpolate`. Everything in the CST outside of `valueRules` is a keyword; when a rule is added to the grammar,
+  `test/normalize.js` fails until it's classified.
+
+- **`src/literals.js`** - Spelling of the quoted literals, read from the grammar source.
+
 - **`src/scanner.js`** - Tolerant scanner used by `extract` and `interpolate` with `strict: false`.
 
 - **`src/parse/trace/`** - `Trace`, which can infer the terminals expected where parsing stopped, and `Expectations`.

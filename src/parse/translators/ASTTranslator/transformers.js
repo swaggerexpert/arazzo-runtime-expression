@@ -1,6 +1,7 @@
 import { Parser } from 'apg-lite';
 
 import Grammar from '../../../grammar.js';
+import { normalizeLiterals } from '../../../literals.js';
 import CSTTranslator from '../CSTTranslator.js';
 
 const grammar = new Grammar();
@@ -54,12 +55,13 @@ const transformSource = (node) => ({
 
 const transformers = {
   ['expression'](node) {
-    const text = node.text;
+    // quoted ABNF literals are case-insensitive (RFC 5234, section 2.3)
+    const text = node.text.toLowerCase();
 
     // Literal expressions
     if (text === '$url') return { type: 'UrlExpression' };
     if (text === '$method') return { type: 'MethodExpression' };
-    if (text === '$statusCode') return { type: 'StatusCodeExpression' };
+    if (text === '$statuscode') return { type: 'StatusCodeExpression' };
     if (text === '$self') return { type: 'SelfExpression' };
 
     // Source expressions (request/response/message)
@@ -102,7 +104,7 @@ const transformers = {
       const refNode = node.children.find((c) => c.type === 'workflows-reference');
       return transformCSTtoAST(refNode, transformers);
     }
-    if (text.startsWith('$sourceDescriptions.')) {
+    if (text.startsWith('$sourcedescriptions.')) {
       const refNode = node.children.find((c) => c.type === 'source-reference');
       return transformCSTtoAST(refNode, transformers);
     }
@@ -110,6 +112,8 @@ const transformers = {
       const refNode = node.children.find((c) => c.type === 'components-reference');
       return transformCSTtoAST(refNode, transformers);
     }
+
+    throw new Error(`No transformer for expression: ${node.text}`);
   },
 
   ['http-source']: transformSource,
@@ -240,7 +244,7 @@ const transformers = {
     const result = {
       type: 'WorkflowsExpression',
       workflowId: workflowIdNode.text,
-      field: fieldNode.text,
+      field: normalizeLiterals(fieldNode.text),
       fieldName: fieldNameNode.text,
     };
 
@@ -275,7 +279,7 @@ const transformers = {
 
     return {
       type: 'ComponentsExpression',
-      componentType: typeNode.text,
+      componentType: normalizeLiterals(typeNode.text),
       componentName: nameNode.text,
     };
   },

@@ -97,6 +97,11 @@ test(expressions[0]); // => true
 parse(expressions[0]); // => { result, tree }
 ```
 
+Keywords of extracted expressions are normalized to their canonical spelling, so `$inputs.clientId` is returned for
+`{$INPUTS.clientId}`. Names and ids are returned as written, and so is everything after the source name in
+`$sourceDescriptions` expressions. An extracted expression may therefore differ from the text of the template; to replace
+expressions with values, use [interpolate](#interpolation).
+
 By default, extraction is **strict** and all-or-nothing: the whole string must consist of literal text
 and valid `{expression}` patterns. Literal `{` and `}` characters are not allowed, so if any part of the
 string doesn't fit (e.g. JSON braces, a stray `}` or an invalid expression), an empty array is returned,
@@ -151,7 +156,7 @@ occurrence with a value produced by a **resolver** callback, while preserving al
 
 Because this package is a parser and has no knowledge of the runtime context (HTTP messages, workflow
 inputs/outputs, etc.), you supply the resolution logic through the `resolver` callback. The callback
-receives the raw expression (e.g. `$inputs.name`) and returns its value.
+receives the expression (e.g. `$inputs.name`) and returns its value.
 
 ```js
 import { interpolate } from '@swaggerexpert/arazzo-runtime-expression';
@@ -167,6 +172,10 @@ interpolate('client_id={$inputs.clientId}&grant_type={$inputs.grantType}', (expr
 // Strings without expressions are returned unchanged
 interpolate('no expressions here', () => 'X'); // => 'no expressions here'
 ```
+
+Keywords of the expression passed to the resolver are normalized to their canonical spelling, so `{$INPUTS.clientId}`
+is resolved as `$inputs.clientId`. Names and ids are passed as written, and so is everything after the source name in
+`$sourceDescriptions` expressions. `extract` returns expressions in the same form.
 
 Resolved values are stringified before being spliced into the template. The default stringification
 renders `undefined` and `null` as an empty string, uses strings as-is, serializes objects with
@@ -283,6 +292,11 @@ import { parse, ASTTranslator } from '@swaggerexpert/arazzo-runtime-expression';
 
 const { tree: ast } = parse('$request.header.accept', { translator: new ASTTranslator() });
 ```
+
+Keywords of the runtime expression are matched case-insensitively, as defined by [RFC 5234](https://datatracker.ietf.org/doc/html/rfc5234#section-2.3),
+and normalized in AST: `$URL` produces the same AST as `$url`. Names and ids keep their case, except for header names, which are lowercased.
+The `reference` of a `$sourceDescriptions` expression is opaque and is kept as written; when it refers to a step
+of a workflow, `stepsReference` contains its parsed form.
 
 AST tree has a shape documented by [TypeScript typings (ASTNode)](https://github.com/swaggerexpert/arazzo-runtime-expression/blob/main/types/index.d.ts).
 

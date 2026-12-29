@@ -415,12 +415,18 @@ export interface ExtractOptions {
 export type ExtractOnError = (info: InterpolateErrorInfo) => unknown;
 
 /**
- * Extract runtime expressions from a string containing embedded {expression} patterns
+ * Extract runtime expressions from a string containing embedded {expression} patterns.
+ * Keywords are returned in canonical spelling, e.g. `$inputs.id` for `{$INPUTS.id}`.
+ * Names and ids are kept as written, and so is everything after the source name
+ * in `$sourceDescriptions` expressions.
  */
 export function extract(str: string, options?: ExtractOptions): string[];
 
 /**
  * Resolves a single runtime expression to its value during interpolation.
+ * Receives the expression with keywords in canonical spelling, e.g. `$inputs.id` for `{$INPUTS.id}`.
+ * Names and ids are kept as written, and so is everything after the source name
+ * in `$sourceDescriptions` expressions.
  */
 export type InterpolateResolver = (expression: string) => unknown;
 

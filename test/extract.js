@@ -314,4 +314,17 @@ describe('extract', function () {
       });
     });
   });
+
+  it('should normalize keywords the same way as interpolate', function () {
+    const template = 'id={$INPUTS.clientId}&status={$StatusCode}&x={$steps.Foo.OUTPUTS.Bar}';
+    const expected = ['$inputs.clientId', '$statusCode', '$steps.Foo.outputs.Bar'];
+
+    [true, false].forEach((strict) => {
+      const resolved = [];
+      interpolate(template, (expression) => resolved.push(expression), { strict });
+
+      assert.deepEqual(extract(template, { strict }), expected);
+      assert.deepEqual(resolved, expected);
+    });
+  });
 });
