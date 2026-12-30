@@ -91,6 +91,67 @@ describe('parse', function () {
           });
         });
       });
+
+      context('given $sourceDescriptions edge cases', function () {
+        specify('should not attach stepsReference for non-step opaque references', function () {
+          [
+            '$sourceDescriptions.petStore.getPets',
+            '$sourceDescriptions.api.wf.inputs.x',
+            '$sourceDescriptions.api.wf.outputs.y',
+            '$sourceDescriptions.api.wf.steps.step.extra',
+            '$sourceDescriptions.api..steps.step',
+            '$sourceDescriptions.api.wf.steps.',
+            '$sourceDescriptions.api.wf.steps.a/b',
+            '$sourceDescriptions.api.wf.\u017Fteps.step',
+          ].forEach((expression) => {
+            const { result, tree } = parse(expression);
+
+            assert.isTrue(result.success, expression);
+            assert.strictEqual(tree.type, 'SourceDescriptionsExpression', expression);
+            assert.isUndefined(tree.stepsReference, expression);
+          });
+        });
+
+        specify('should attach stepsReference for mixed-case .steps. segments', function () {
+          assert.deepEqual(parse('$sourceDescriptions.api.my-wf.sTePs.my_step').tree, {
+            type: 'SourceDescriptionsExpression',
+            sourceName: 'api',
+            reference: 'my-wf.sTePs.my_step',
+            stepsReference: {
+              type: 'WorkflowsStepsExpression',
+              workflowId: 'my-wf',
+              stepId: 'my_step',
+            },
+          });
+        });
+      });
+
+      context('given re-entrant custom translator and long expressions', function () {
+        specify('should support re-entrant parse() calls inside a custom translator', function () {
+          class ReentrantTranslator extends ASTTranslator {
+            getTree() {
+              const inner = parse('$method');
+              assert.isTrue(inner.result.success);
+              assert.deepEqual(inner.tree, { type: 'MethodExpression' });
+              return super.getTree();
+            }
+          }
+
+          const { result, tree } = parse('$url', { translator: new ReentrantTranslator() });
+          assert.isTrue(result.success);
+          assert.deepEqual(tree, { type: 'UrlExpression' });
+        });
+
+        specify('should parse very long expressions (> 4096 chars)', function () {
+          const longPointer = '/segment'.repeat(600);
+          const { result, tree } = parse(`$request.body#${longPointer}`);
+
+          assert.isTrue(result.success);
+          assert.strictEqual(tree.type, 'RequestExpression');
+          assert.strictEqual(tree.source.reference.jsonPointer.value, longPointer);
+          assert.lengthOf(tree.source.reference.jsonPointer.referenceTokens, 600);
+        });
+      });
     });
   });
 });

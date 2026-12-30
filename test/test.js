@@ -42,6 +42,9 @@ describe('test', function () {
 
   it('should not detect expression', function () {
     assert.isFalse(test(''));
+    assert.isFalse(test('$'));
+    assert.isFalse(test('$u'));
+    assert.isFalse(test('$ur'));
     assert.isFalse(test('1'));
     assert.isFalse(test('nonsensical string'));
     assert.isFalse(test('inside$urlstring'));

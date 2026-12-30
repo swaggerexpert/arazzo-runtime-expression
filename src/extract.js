@@ -1,11 +1,4 @@
-import { Parser } from 'apg-lite';
-
-import Grammar from './grammar.js';
-import CSTTranslator from './parse/translators/CSTTranslator.js';
-import { normalizeNode } from './normalize.js';
-import scan, { invalidAttemptInfo } from './scanner.js';
-
-const grammar = new Grammar();
+import scan, { invalidAttemptInfo, scanStrict } from './scanner.js';
 
 /**
  * Extract runtime expressions from a string containing embedded {expression} patterns.
@@ -37,6 +30,10 @@ const extract = (str, { strict = true, onError } = {}) => {
   }
 
   if (strict === false) {
+    if (str.indexOf('{$') === -1) {
+      return [];
+    }
+
     const expressions = [];
     for (const token of scan(str)) {
       if (token.type === 'expression') {
@@ -48,31 +45,21 @@ const extract = (str, { strict = true, onError } = {}) => {
     return expressions;
   }
 
-  const parser = new Parser();
-  parser.ast = new CSTTranslator();
-  const result = parser.parse(grammar, 'expression-string', str);
-
-  if (!result.success) {
+  // Without `{`, a string either contains only literal characters (0 expressions)
+  // or a stray `}` (invalid) — both produce [].
+  if (str.indexOf('{') === -1) {
     return [];
   }
 
-  const cst = parser.ast.getTree();
+  const spans = scanStrict(str);
+  if (spans === null) {
+    return [];
+  }
+
   const expressions = [];
-
-  // Traverse CST to find all embedded-expression nodes
-  const traverse = (node) => {
-    if (node.type === 'embedded-expression') {
-      const exprNode = node.children.find((c) => c.type === 'expression');
-      if (exprNode) {
-        expressions.push(normalizeNode(exprNode));
-      }
-    }
-    for (const child of node.children || []) {
-      traverse(child);
-    }
-  };
-
-  traverse(cst);
+  for (let i = 0; i < spans.length; i += 1) {
+    expressions.push(spans[i].expression);
+  }
   return expressions;
 };
 

@@ -5,6 +5,14 @@ import { normalizeLiterals } from '../../../literals.js';
 import CSTTranslator from '../CSTTranslator.js';
 
 const grammar = new Grammar();
+const stepsParser = new Parser();
+const stepsTranslator = new CSTTranslator();
+stepsParser.ast = stepsTranslator;
+const MAX_SHARED_INPUT_LENGTH = 4096;
+
+// Necessary condition for `workflow-id "." "steps" "." step-id` (ASCII case-insensitive
+// per RFC 5234): avoids a secondary apg-lite parse for opaque $sourceDescriptions references.
+const stepsSegmentPattern = /\.[sS][tT][eE][pP][sS]\./;
 
 export const transformCSTtoAST = (node, transformerMap) => {
   const transformer = transformerMap[node.type];
@@ -21,18 +29,25 @@ export const transformCSTtoAST = (node, transformerMap) => {
 // never affects whether the outer `$sourceDescriptions.` expression itself is valid, and only
 // enriches the AST when the opaque string happens to fully, unambiguously match the shape.
 const tryParseWorkflowsStepsReference = (referenceText) => {
-  const parser = new Parser();
-  parser.ast = new CSTTranslator();
+  if (!stepsSegmentPattern.test(referenceText)) return undefined;
+
+  let activeParser = stepsParser;
+  let activeTranslator = stepsTranslator;
+  if (referenceText.length > MAX_SHARED_INPUT_LENGTH) {
+    activeParser = new Parser();
+    activeTranslator = new CSTTranslator();
+    activeParser.ast = activeTranslator;
+  }
 
   let result;
   try {
-    result = parser.parse(grammar, 'workflows-reference', referenceText);
+    result = activeParser.parse(grammar, 'workflows-reference', referenceText);
   } catch {
     return undefined;
   }
   if (!result.success) return undefined;
 
-  const tree = parser.ast.getTree();
+  const tree = activeTranslator.getTree();
   const stepsRefNode = tree.children.find((c) => c.type === 'workflows-steps-reference');
   if (!stepsRefNode) return undefined; // matched, but as inputs/outputs, not steps
 
@@ -55,65 +70,52 @@ const transformSource = (node) => ({
 
 const transformers = {
   ['expression'](node) {
-    // quoted ABNF literals are case-insensitive (RFC 5234, section 2.3)
-    const text = node.text.toLowerCase();
+    if (node.children.length === 0) {
+      // quoted ABNF literals are case-insensitive (RFC 5234, section 2.3)
+      const text = node.text.toLowerCase();
 
-    // Literal expressions
-    if (text === '$url') return { type: 'UrlExpression' };
-    if (text === '$method') return { type: 'MethodExpression' };
-    if (text === '$statuscode') return { type: 'StatusCodeExpression' };
-    if (text === '$self') return { type: 'SelfExpression' };
+      if (text === '$url') return { type: 'UrlExpression' };
+      if (text === '$method') return { type: 'MethodExpression' };
+      if (text === '$statuscode') return { type: 'StatusCodeExpression' };
+      if (text === '$self') return { type: 'SelfExpression' };
 
-    // Source expressions (request/response/message)
-    if (text.startsWith('$request.')) {
-      const sourceNode = node.children.find((c) => c.type === 'http-source');
-      return {
-        type: 'RequestExpression',
-        source: transformCSTtoAST(sourceNode, transformers),
-      };
-    }
-    if (text.startsWith('$response.')) {
-      const sourceNode = node.children.find((c) => c.type === 'http-source');
-      return {
-        type: 'ResponseExpression',
-        source: transformCSTtoAST(sourceNode, transformers),
-      };
-    }
-    if (text.startsWith('$message.')) {
-      const sourceNode = node.children.find((c) => c.type === 'message-source');
-      return {
-        type: 'MessageExpression',
-        source: transformCSTtoAST(sourceNode, transformers),
-      };
+      throw new Error(`No transformer for expression: ${node.text}`);
     }
 
-    // Reference expressions
-    if (text.startsWith('$inputs.')) {
-      const refNode = node.children.find((c) => c.type === 'inputs-reference');
-      return transformCSTtoAST(refNode, transformers);
-    }
-    if (text.startsWith('$outputs.')) {
-      const refNode = node.children.find((c) => c.type === 'outputs-reference');
-      return transformCSTtoAST(refNode, transformers);
-    }
-    if (text.startsWith('$steps.')) {
-      const refNode = node.children.find((c) => c.type === 'steps-reference');
-      return transformCSTtoAST(refNode, transformers);
-    }
-    if (text.startsWith('$workflows.')) {
-      const refNode = node.children.find((c) => c.type === 'workflows-reference');
-      return transformCSTtoAST(refNode, transformers);
-    }
-    if (text.startsWith('$sourcedescriptions.')) {
-      const refNode = node.children.find((c) => c.type === 'source-reference');
-      return transformCSTtoAST(refNode, transformers);
-    }
-    if (text.startsWith('$components.')) {
-      const refNode = node.children.find((c) => c.type === 'components-reference');
-      return transformCSTtoAST(refNode, transformers);
-    }
+    const child = node.children[0];
 
-    throw new Error(`No transformer for expression: ${node.text}`);
+    switch (child.type) {
+      case 'http-source': {
+        const prefix = node.text.slice(0, 10).toLowerCase();
+        if (prefix.startsWith('$request.')) {
+          return {
+            type: 'RequestExpression',
+            source: transformSource(child),
+          };
+        }
+        if (prefix === '$response.') {
+          return {
+            type: 'ResponseExpression',
+            source: transformSource(child),
+          };
+        }
+        throw new Error(`No transformer for expression: ${node.text}`);
+      }
+      case 'message-source':
+        return {
+          type: 'MessageExpression',
+          source: transformSource(child),
+        };
+      case 'inputs-reference':
+      case 'outputs-reference':
+      case 'steps-reference':
+      case 'workflows-reference':
+      case 'source-reference':
+      case 'components-reference':
+        return transformCSTtoAST(child, transformers);
+      default:
+        throw new Error(`No transformer for expression: ${node.text}`);
+    }
   },
 
   ['http-source']: transformSource,
@@ -158,9 +160,13 @@ const transformers = {
   },
 
   ['json-pointer'](node) {
-    const referenceTokens = node.children
-      .filter((c) => c.type === 'reference-token')
-      .map((c) => transformCSTtoAST(c, transformers));
+    const referenceTokens = [];
+    for (let i = 0; i < node.children.length; i += 1) {
+      const child = node.children[i];
+      if (child.type === 'reference-token') {
+        referenceTokens.push({ type: 'ReferenceToken', value: child.text });
+      }
+    }
     return {
       type: 'JsonPointer',
       value: node.text,

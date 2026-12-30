@@ -28,6 +28,25 @@ describe('parse', function () {
         assert.isTrue(parseResult.result.success);
         expect(parseResult.tree).toMatchSnapshot();
       });
+
+      specify('should isolate callbacks map between CSTTranslator instances', function () {
+        const first = new CSTTranslator();
+        const second = new CSTTranslator();
+
+        first.callbacks.expression = null;
+
+        assert.isFunction(second.callbacks.expression);
+        assert.strictEqual(parse('$url', { translator: second }).tree.text, '$url');
+      });
+
+      specify('should preserve astral Unicode and long (> 64 chars) node text', function () {
+        const longPointer = `/${'a'.repeat(80)}/😀/${'b'.repeat(80)}`;
+        const expression = `$request.body#${longPointer}`;
+        const { result, tree } = parse(expression, { translator: new CSTTranslator() });
+
+        assert.isTrue(result.success);
+        assert.strictEqual(tree.text, expression);
+      });
     });
   });
 });

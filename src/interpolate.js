@@ -1,11 +1,4 @@
-import { Parser } from 'apg-lite';
-
-import Grammar from './grammar.js';
-import CSTTranslator from './parse/translators/CSTTranslator.js';
-import { normalizeNode } from './normalize.js';
-import scan, { invalidAttemptInfo } from './scanner.js';
-
-const grammar = new Grammar();
+import scan, { invalidAttemptInfo, scanStrict } from './scanner.js';
 
 /**
  * Default stringification of a resolved value.
@@ -72,6 +65,10 @@ const interpolate = (
   }
 
   if (strict === false) {
+    if (template.indexOf('{$') === -1) {
+      return template;
+    }
+
     let output = '';
 
     for (const token of scan(template)) {
@@ -92,32 +89,31 @@ const interpolate = (
     return output;
   }
 
-  const parser = new Parser();
-  parser.ast = new CSTTranslator();
-  const result = parser.parse(grammar, 'expression-string', template);
-
-  if (!result.success) {
+  // Without `{`, a template either has no expressions or contains a stray `}` —
+  // in both cases it is returned unchanged without invoking `resolver`.
+  if (template.indexOf('{') === -1) {
     return template;
   }
 
-  const cst = parser.ast.getTree();
+  const spans = scanStrict(template);
+  if (spans === null) {
+    return template;
+  }
+
   let output = '';
+  let cursor = 0;
 
-  // Rebuild the string from the CST, substituting embedded-expression nodes
-  // with their resolved and stringified values.
-  for (const node of cst.children || []) {
-    const exprNode =
-      node.type === 'embedded-expression'
-        ? node.children.find((child) => child.type === 'expression')
-        : undefined;
-
-    if (exprNode) {
-      output += stringify(resolver(normalizeNode(exprNode)));
-    } else {
-      // literal-char, or a defensive fallback should the CST ever lack the
-      // expected expression child - emit the node text verbatim.
-      output += node.text;
+  for (let i = 0; i < spans.length; i += 1) {
+    const { start, end, expression } = spans[i];
+    if (start > cursor) {
+      output += template.slice(cursor, start);
     }
+    output += stringify(resolver(expression));
+    cursor = end;
+  }
+
+  if (cursor < template.length) {
+    output += template.slice(cursor);
   }
 
   return output;

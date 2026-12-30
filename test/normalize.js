@@ -21,6 +21,13 @@ describe('normalize', function () {
     ['$SOURCEDESCRIPTIONS.Foo.Bar.STEPS.Baz', '$sourceDescriptions.Foo.Bar.STEPS.Baz'],
     ['$INPUTS.Foo#/😀/Bar', '$inputs.Foo#/😀/Bar'],
     ['$REQUEST.Query.😀Header', '$request.query.😀Header'],
+    ['$STEPS.myStep.OUTPUTS.out#/😀/🎉/baz', '$steps.myStep.outputs.out#/😀/🎉/baz'],
+    ['$SOURCEDESCRIPTIONS.petStore.😀op🎉', '$sourceDescriptions.petStore.😀op🎉'],
+    ['$REQUEST.Query.\uD800foo\uDC00', '$request.query.\uD800foo\uDC00'],
+    ['$REQUEST.QUERY.', '$request.query.'],
+    ['$REQUEST.PATH.', '$request.path.'],
+    ['$REQUEST.BODY#', '$request.body#'],
+    ['$MESSAGE.PAYLOAD#', '$message.payload#'],
     ['$Components.SUCCESSACTIONS.Parameters', '$components.successActions.Parameters'],
   ].forEach(([expression, expected]) => {
     it(`should normalize ${expression} to ${expected}`, function () {
@@ -82,6 +89,19 @@ describe('normalize', function () {
   it('should return undefined for an invalid expression', function () {
     assert.isUndefined(normalize('$inputs.'));
     assert.isUndefined(normalize(''));
+    assert.isUndefined(normalize('$'));
+    assert.isUndefined(normalize('$u'));
+    assert.isUndefined(normalize('$ur'));
+    assert.isUndefined(normalize('url'));
+    assert.isUndefined(normalize(null));
+    assert.isUndefined(normalize(undefined));
+    assert.isUndefined(normalize(123));
+  });
+
+  it('should normalize very long expressions (> 4096 chars)', function () {
+    const longPath = '/segment'.repeat(600);
+    assert.strictEqual(normalize(`$REQUEST.BODY#${longPath}`), `$request.body#${longPath}`);
+    assert.strictEqual(normalize(`$request.body#${longPath}`), `$request.body#${longPath}`);
   });
 
   it('should not take hexadecimal digits of the grammar for keywords', function () {

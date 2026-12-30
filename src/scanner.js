@@ -1,6 +1,70 @@
 import normalize from './normalize.js';
 import ArazzoRuntimeExpressionParseError from './errors/ArazzoRuntimeExpressionParseError.js';
 
+const CHAR_DOLLAR = 36; // '$'
+const CHAR_OPEN_BRACE = 123; // '{'
+const CHAR_CLOSE_BRACE = 125; // '}'
+
+/**
+ * Strictly scan a string according to the `expression-string` grammar rule:
+ *   expression-string   = *( literal-char / embedded-expression )
+ *   embedded-expression = "{" expression "}"
+ *   literal-char        = %x00-7A / %x7C / %x7E-10FFFF  (anything except `{` and `}`)
+ *
+ * Because every character other than `{` and `}` is a valid `literal-char` and no rule
+ * of `expression` can match `{` or `}`, scanning brace spans and validating/normalizing
+ * each embedded expression matches the ABNF grammar exactly without allocating per-character
+ * `literal-char` CST nodes.
+ *
+ * Returns an array of `{ start, end, expression }` spans for valid strings, or `null`
+ * when the string cannot match `expression-string`.
+ *
+ * @private
+ */
+export const scanStrict = (str) => {
+  let open = str.indexOf('{');
+  if (open === -1) {
+    return str.indexOf('}') === -1 ? [] : null;
+  }
+
+  let close = str.indexOf('}');
+  const spans = [];
+
+  while (open !== -1) {
+    // Unclosed `{` or stray `}` before `{`.
+    if (close === -1 || close < open) {
+      return null;
+    }
+
+    const nextOpen = str.indexOf('{', open + 1);
+    // Nested `{` before closing `}` cannot belong to `expression`.
+    if (nextOpen !== -1 && nextOpen < close) {
+      return null;
+    }
+
+    // Every runtime expression starts with `$`; also rejects empty `{}`.
+    if (str.charCodeAt(open + 1) !== CHAR_DOLLAR) {
+      return null;
+    }
+
+    const normalized = normalize(str.slice(open + 1, close));
+    if (normalized === undefined) {
+      return null;
+    }
+
+    spans.push({ start: open, end: close + 1, expression: normalized });
+    open = nextOpen;
+    close = str.indexOf('}', close + 1);
+  }
+
+  // Trailing stray `}` after the last embedded expression.
+  if (close !== -1) {
+    return null;
+  }
+
+  return spans;
+};
+
 /**
  * Tolerantly scan a string containing embedded {expression} patterns.
  *
@@ -46,13 +110,15 @@ const scan = (str) => {
     pushLiteral(start);
 
     let end = start + 2;
-    while (end < str.length && str[end] !== '{' && str[end] !== '}') {
+    while (end < str.length) {
+      const code = str.charCodeAt(end);
+      if (code === CHAR_OPEN_BRACE || code === CHAR_CLOSE_BRACE) break;
       end += 1;
     }
 
-    if (str[end] === '}') {
+    if (end < str.length && str.charCodeAt(end) === CHAR_CLOSE_BRACE) {
       const text = str.slice(start, end + 1);
-      const expression = text.slice(1, -1);
+      const expression = str.slice(start + 1, end);
       const length = end + 1 - start;
 
       // validates and normalizes in a single parse
@@ -70,7 +136,7 @@ const scan = (str) => {
       tokens.push({
         type: 'invalid',
         text,
-        expression: text.slice(1),
+        expression: str.slice(start + 1, end),
         terminated: false,
         start,
         length: end - start,
