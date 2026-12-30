@@ -97,7 +97,7 @@
     "eslint-plugin-prettier": "=5.5.7",
     "globals": "=17.15.1",
     "husky": "=9.1.7",
-    "lint-staged": "=17.7.0",
+    "lint-staged": "=17.7.1",
     "mocha": "=11.8.2",
     "mocha-expect-snapshot": "^8.0.0",
     "npm-watch": "^0.13.0",
