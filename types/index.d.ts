@@ -336,7 +336,7 @@ export interface ParseResultMeta {
  */
 export interface ParseResult<T = CSTNode | ASTNode | string | undefined> {
   readonly result: ParseResultMeta;
-  readonly tree: T;
+  readonly tree: T | undefined;
   readonly stats: Stats | undefined;
   readonly trace: Trace | undefined;
 }
