@@ -376,9 +376,11 @@ console.log(parse('$inputs.').result.success); // => false
 `parse` wraps unexpected errors during parsing in an `ArazzoRuntimeExpressionParseError`,
 a subclass of `ArazzoRuntimeExpressionError`.
 
-In [tolerant mode](#interpolation) (`strict: false`), `interpolate` passes an
+In [tolerant mode](#interpolation) (`strict: false`), `extract` and `interpolate` pass an
 `ArazzoRuntimeExpressionParseError` to `onError` for each invalid or unterminated expression
-attempt. Throw this error to stop interpolation at the first such attempt.
+attempt. Throw this error to stop at the first such attempt. In strict mode (the default), `onError`
+is not called: for an invalid template, `extract` returns an empty array and `interpolate` returns
+the template unchanged.
 
 ```js
 import {
