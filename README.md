@@ -352,19 +352,8 @@ trace.inferExpectations().toString(); // => '"%x41-5A", "%x61-7A", "%x30-39", "-
 `inferExpectations()` returns the terminals the grammar could accept at `result.maxMatched`;
 character ranges are given in ABNF notation (e.g. `%x30-39` for a digit).
 
-`result.maxMatched` counts Unicode code points, which differ from indexes of JavaScript strings after characters
-like emoji. Convert it before using it as a string index:
-
-```js
-import { parse } from '@swaggerexpert/arazzo-runtime-expression';
-
-const expression = '$inputs.a#/😀/b{';
-const { result } = parse(expression);
-
-result.maxMatched; // => 14
-const index = [...expression].slice(0, result.maxMatched).join('').length; // => 15
-expression[index]; // => '{'
-```
+`result.maxMatched` is an index of the parsed string, so `expression[result.maxMatched]` is the character
+where parsing stopped.
 
 #### Validation
 

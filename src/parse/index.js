@@ -7,6 +7,25 @@ import ArazzoRuntimeExpressionParseError from '../errors/ArazzoRuntimeExpression
 
 const grammar = new Grammar();
 
+/**
+ * apg-lite counts code points. Convert the counts to UTF-16 code units, so that
+ * they can be used as indexes of the parsed string.
+ */
+const toUTF16Result = (result, str) => {
+  // the counts differ only when the string contains surrogate pairs
+  if (result.length === str.length) return result;
+
+  const codePoints = Array.from(str);
+  const toUTF16 = (count) => codePoints.slice(0, count).join('').length;
+
+  return {
+    ...result,
+    length: str.length,
+    matched: toUTF16(result.matched),
+    maxMatched: toUTF16(result.maxMatched),
+  };
+};
+
 const parse = (
   runtimeExpression,
   { stats = false, trace = false, translator = new ASTTranslator() } = {},
@@ -25,7 +44,7 @@ const parse = (
     const result = parser.parse(grammar, 'expression', runtimeExpression);
 
     return {
-      result,
+      result: toUTF16Result(result, runtimeExpression),
       tree: result.success && translator ? parser.ast.getTree() : undefined,
       stats: parser.stats,
       trace: parser.trace,

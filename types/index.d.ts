@@ -322,18 +322,18 @@ export interface ParseOptions<T extends Translator | null = Translator | null> {
 /**
  * Parse result metadata
  *
- * `length`, `matched` and `maxMatched` count Unicode code points, not UTF-16 code units
- * as positions of CST nodes do.
+ * `length`, `matched` and `maxMatched` are in UTF-16 code units, the same as indexes of
+ * JavaScript strings.
  */
 export interface ParseResultMeta {
   readonly success: boolean;
   readonly state: number;
   readonly stateName: string;
-  /** Length of the input in code points. */
+  /** Length of the parsed string. */
   readonly length: number;
-  /** Number of code points matched. */
+  /** Length of the matched part of the string. */
   readonly matched: number;
-  /** Number of code points matched at the furthest point parsing reached. */
+  /** Index of the furthest point parsing reached. */
   readonly maxMatched: number;
   readonly maxTreeDepth: number;
   readonly nodeHits: number;
