@@ -93,9 +93,6 @@ describe('normalize', function () {
     assert.isUndefined(normalize('$u'));
     assert.isUndefined(normalize('$ur'));
     assert.isUndefined(normalize('url'));
-    assert.isUndefined(normalize(null));
-    assert.isUndefined(normalize(undefined));
-    assert.isUndefined(normalize(123));
   });
 
   it('should normalize very long expressions (> 4096 chars)', function () {

@@ -2,8 +2,8 @@ import parse from '../parse/index.js';
 
 const test = (runtimeExpression) => {
   if (typeof runtimeExpression !== 'string') return false;
-  // every runtime expression starts with `$` (shortest valid is `$url`); skip parsing anything else
-  if (runtimeExpression.length < 4 || runtimeExpression.charCodeAt(0) !== 36) return false;
+  // every runtime expression starts with `$`; skip parsing anything else
+  if (!runtimeExpression.startsWith('$')) return false;
 
   try {
     // validation only, no tree is needed

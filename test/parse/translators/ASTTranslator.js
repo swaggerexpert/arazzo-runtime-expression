@@ -142,6 +142,22 @@ describe('parse', function () {
           assert.deepEqual(tree, { type: 'UrlExpression' });
         });
 
+        specify('should support nested parse() calls while parsing is in progress', function () {
+          const translator = new ASTTranslator();
+          const { init } = translator;
+          let inner;
+          translator.init = (...args) => {
+            inner = parse('$method');
+            init(...args);
+          };
+
+          const { result, tree } = parse('$inputs.id', { translator });
+
+          assert.deepEqual(inner.tree, { type: 'MethodExpression' });
+          assert.isTrue(result.success);
+          assert.deepEqual(tree, parse('$inputs.id').tree);
+        });
+
         specify('should parse very long expressions (> 4096 chars)', function () {
           const longPointer = '/segment'.repeat(600);
           const { result, tree } = parse(`$request.body#${longPointer}`);
