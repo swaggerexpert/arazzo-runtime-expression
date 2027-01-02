@@ -79,10 +79,8 @@ export interface SelfExpression {
  */
 export interface ReferenceToken {
   readonly type: 'ReferenceToken';
-  /** Token as written, with `~0` and `~1` escapes, e.g. `a~1b`. */
+  /** Unescaped token, e.g. `a/b` for `a~1b`. */
   readonly value: string;
-  /** Unescaped token: the object key or array index it refers to, e.g. `a/b`. */
-  readonly key: string;
 }
 
 /**

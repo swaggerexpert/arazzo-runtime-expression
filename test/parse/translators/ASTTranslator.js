@@ -86,7 +86,7 @@ describe('parse', function () {
             jsonPointer: {
               type: 'JsonPointer',
               value: '/firstName',
-              referenceTokens: [{ type: 'ReferenceToken', value: 'firstName', key: 'firstName' }],
+              referenceTokens: [{ type: 'ReferenceToken', value: 'firstName' }],
             },
           });
         });
@@ -100,14 +100,14 @@ describe('parse', function () {
           ['~00', '~0'],
           ['~1~0~1', '/~/'],
           ['', ''],
-        ].forEach(([value, key]) => {
-          specify(`should keep value '${value}' and unescape it to key '${key}'`, function () {
-            const { jsonPointer } = parse(`$request.body#/${value}`).tree.source.reference;
+        ].forEach(([text, value]) => {
+          specify(`should unescape '${text}' to '${value}'`, function () {
+            const { jsonPointer } = parse(`$request.body#/${text}`).tree.source.reference;
 
             assert.deepEqual(jsonPointer, {
               type: 'JsonPointer',
-              value: `/${value}`,
-              referenceTokens: [{ type: 'ReferenceToken', value, key }],
+              value: `/${text}`,
+              referenceTokens: [{ type: 'ReferenceToken', value }],
             });
           });
         });

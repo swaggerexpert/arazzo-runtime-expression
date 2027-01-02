@@ -14,12 +14,10 @@ exports[`parse translators ASTTranslator should translate $request.body#/user/id
           {
             "type": "ReferenceToken",
             "value": "user",
-            "key": "user",
           },
           {
             "type": "ReferenceToken",
             "value": "id",
-            "key": "id",
           },
         ],
       },

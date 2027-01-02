@@ -173,7 +173,7 @@ const transformers = {
   },
 
   ['reference-token'](node) {
-    return { type: 'ReferenceToken', value: node.text, key: unescapeReferenceToken(node.text) };
+    return { type: 'ReferenceToken', value: unescapeReferenceToken(node.text) };
   },
 
   ['inputs-reference'](node) {
