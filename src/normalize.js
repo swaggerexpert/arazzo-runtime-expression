@@ -34,15 +34,12 @@ export const normalizeNode = (node) => {
 
   let output = '';
   let offset = 0; // in node.text
-  let position = node.start; // in the units of CST positions
 
   for (const child of node.children) {
-    // text between children is ASCII, so its length is the same in both units
-    const childOffset = offset + child.start - position;
+    const childOffset = child.start - node.start;
 
     output += normalizeLiterals(node.text.slice(offset, childOffset)) + normalizeNode(child);
-    offset = childOffset + child.text.length;
-    position = child.start + child.length;
+    offset = childOffset + child.length;
   }
 
   return output + normalizeLiterals(node.text.slice(offset));
