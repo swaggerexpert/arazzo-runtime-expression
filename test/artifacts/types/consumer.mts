@@ -26,6 +26,14 @@ const expressions: string[] = extract('{$url}', { strict: false });
 const interpolated: string = interpolate('{$inputs.id}', (expression: string) => expression.length);
 const error: Error = new ArazzoRuntimeExpressionError('message');
 
+// A failed parse has no tree, regardless of the translator.
+// @ts-expect-error
+void parse('$nonsense').tree.type;
+// @ts-expect-error
+void parse('$nonsense', { translator: new CSTTranslator() }).tree.text;
+// @ts-expect-error
+void parse('$nonsense', { translator: new XMLTranslator() }).tree.length;
+
 // Grammar and Trace are constructed with new
 const abnf: string = new Grammar().toString();
 const expectations: Expectations = new Trace().inferExpectations();
