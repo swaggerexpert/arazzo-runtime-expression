@@ -1,6 +1,15 @@
 import { assert } from 'chai';
+import { Parser } from 'apg-lite';
 
-import { extract, interpolate, test, ArazzoRuntimeExpressionParseError } from '../src/index.js';
+import {
+  extract,
+  interpolate,
+  test,
+  Grammar,
+  CSTTranslator,
+  ArazzoRuntimeExpressionParseError,
+} from '../src/index.js';
+import { normalizeNode } from '../src/normalize.js';
 import validExpressions from './fixtures/expressions-valid.js';
 
 describe('extract', function () {
@@ -325,6 +334,84 @@ describe('extract', function () {
 
       assert.deepEqual(extract(template, { strict }), expected);
       assert.deepEqual(resolved, expected);
+    });
+  });
+
+  it('should match the expression-string ABNF grammar on brace and Unicode edge cases', function () {
+    const grammar = new Grammar();
+    const parseWithGrammar = (input) => {
+      const parser = new Parser();
+      parser.ast = new CSTTranslator();
+      const result = parser.parse(grammar, 'expression-string', input);
+      if (!result.success) return [];
+
+      const expressions = [];
+      const cst = parser.ast.getTree();
+      for (const child of cst.children || []) {
+        if (child.type === 'embedded-expression') {
+          const exprNode = child.children.find((c) => c.type === 'expression');
+          if (exprNode) expressions.push(normalizeNode(exprNode));
+        }
+      }
+      return expressions;
+    };
+
+    const cases = [
+      '',
+      'plain text without braces',
+      '\u0000null\u0000bytes\u0000',
+      'a|b|c',
+      '{',
+      '}',
+      '}{',
+      '{}',
+      'prefix{}suffix',
+      '{$url}{}',
+      'prefix{',
+      '{$url',
+      '{$url}{',
+      '{$url}{$method',
+      '}prefix{$url}',
+      '{$url}}',
+      '{$url} } {$method}',
+      '{$url}suffix}',
+      '{{}}',
+      '{{$url}}',
+      '{{{$url}}}',
+      '{a{$url}}',
+      '{$url{foo}}',
+      '{$inputs.{a}}',
+      '{$url}{$method}',
+      '{$inputs.a}{$outputs.b}{$statusCode}',
+      '{$url}{$invalid}',
+      '{$invalid}{$url}',
+      '{ $url}',
+      '{$url }',
+      '{$}',
+      '{$u}',
+      '{$request.query.a\\}b}',
+      '{$request.query.a\\\\}',
+      '{$request.query.a\\\\}b}',
+      '{$request.query.a\\u007D}',
+      '{$request.query.a\\x}',
+      '{$request.query.}',
+      '{$REQUEST.PATH.}',
+      '{$REQUEST.BODY#}',
+      '{$request.body#/a~0b~1c}',
+      '{$request.body#/a~2}',
+      '😀{$url}🎉',
+      'café {$INPUTS.Foo#/😀/Bar} 日本語',
+      '😀{$REQUEST.Query.😀Header}🎉',
+      '\uD800{$url}\uDC00',
+      '\uDC00{$url}\uD800',
+      '\u0000{$url}\u0000',
+      '😀}',
+      '😀{',
+      '{$URL}{$STATUSCODE}{$Steps.MyStep.OUTPUTS.MyOut#/😀/x}',
+    ];
+
+    cases.forEach((input) => {
+      assert.deepEqual(extract(input), parseWithGrammar(input), JSON.stringify(input));
     });
   });
 });

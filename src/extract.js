@@ -48,6 +48,9 @@ const extract = (str, { strict = true, onError } = {}) => {
     return expressions;
   }
 
+  // without `{` there is nothing to extract, so don't parse plain text
+  if (!str.includes('{')) return [];
+
   const parser = new Parser();
   parser.ast = new CSTTranslator();
   const result = parser.parse(grammar, 'expression-string', str);

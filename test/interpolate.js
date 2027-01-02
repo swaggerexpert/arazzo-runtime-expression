@@ -383,4 +383,53 @@ describe('interpolate', function () {
       assert.strictEqual(interpolateTolerant('text with } in it'), 'text with } in it');
     });
   });
+
+  describe('strict mode edge cases', function () {
+    it('should not invoke resolver when template fails later validation', function () {
+      const invalidTemplates = [
+        '{$url}{invalid}',
+        '{$url}{$invalid}',
+        '{$url}}',
+        '{$url}{$method',
+        '{$url} } {$method}',
+        '}{$url}',
+        '{$url}{}',
+        '{{$url}}',
+        '{$url}{',
+        '{',
+        '}',
+        '}{',
+        '{}',
+      ];
+
+      invalidTemplates.forEach((template) => {
+        let called = false;
+        const result = interpolate(template, () => {
+          called = true;
+          return 'X';
+        });
+
+        assert.strictEqual(result, template, JSON.stringify(template));
+        assert.isFalse(called, `resolver should not be called for ${JSON.stringify(template)}`);
+      });
+    });
+
+    it('should preserve adjacent expressions, multi-byte characters, NUL and surrogates', function () {
+      const resolver = (expression) => `[${expression}]`;
+
+      assert.strictEqual(interpolate('{$url}{$method}', resolver), '[$url][$method]');
+      assert.strictEqual(
+        interpolate('😀{$INPUTS.Foo#/😀/Bar}🎉', resolver),
+        '😀[$inputs.Foo#/😀/Bar]🎉',
+      );
+      assert.strictEqual(
+        interpolate('café {$REQUEST.Query.😀Header} 日本語', resolver),
+        'café [$request.query.😀Header] 日本語',
+      );
+      assert.strictEqual(interpolate('\uD800{$url}\uDC00', resolver), '\uD800[$url]\uDC00');
+      assert.strictEqual(interpolate('\uDC00{$url}\uD800', resolver), '\uDC00[$url]\uD800');
+      assert.strictEqual(interpolate('\u0000{$url}\u0000', resolver), '\u0000[$url]\u0000');
+      assert.strictEqual(interpolate('{$request.query.a\\\\}', resolver), '[$request.query.a\\\\]');
+    });
+  });
 });

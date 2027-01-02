@@ -92,6 +92,9 @@ const interpolate = (
     return output;
   }
 
+  // without `{` there is nothing to replace, so don't parse plain text
+  if (!template.includes('{')) return template;
+
   const parser = new Parser();
   parser.ast = new CSTTranslator();
   const result = parser.parse(grammar, 'expression-string', template);
