@@ -91,6 +91,27 @@ describe('parse', function () {
           });
         });
       });
+
+      context('given JSON Pointer with escaped reference tokens', function () {
+        [
+          ['a~1b', 'a/b'],
+          ['a~0b', 'a~b'],
+          ['~01', '~1'],
+          ['~00', '~0'],
+          ['~1~0~1', '/~/'],
+          ['', ''],
+        ].forEach(([text, value]) => {
+          specify(`should unescape '${text}' to '${value}'`, function () {
+            const { jsonPointer } = parse(`$request.body#/${text}`).tree.source.reference;
+
+            assert.deepEqual(jsonPointer, {
+              type: 'JsonPointer',
+              value: `/${text}`,
+              referenceTokens: [{ type: 'ReferenceToken', value }],
+            });
+          });
+        });
+      });
     });
   });
 });

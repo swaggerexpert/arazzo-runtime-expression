@@ -79,6 +79,7 @@ export interface SelfExpression {
  */
 export interface ReferenceToken {
   readonly type: 'ReferenceToken';
+  /** Unescaped token, e.g. `a/b` for `a~1b`. */
   readonly value: string;
 }
 

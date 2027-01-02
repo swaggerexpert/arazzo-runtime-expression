@@ -46,6 +46,10 @@ const tryParseWorkflowsStepsReference = (referenceText) => {
   };
 };
 
+// `~1` has to be decoded before `~0`, otherwise `~01` would become `/` instead of `~1`
+// (RFC 6901, section 4)
+const unescapeReferenceToken = (text) => text.replace(/~1/g, '/').replace(/~0/g, '~');
+
 // `http-source` and `message-source` differ only in which references the grammar allows,
 // so both produce the same `Source` AST node.
 const transformSource = (node) => ({
@@ -169,7 +173,7 @@ const transformers = {
   },
 
   ['reference-token'](node) {
-    return { type: 'ReferenceToken', value: node.text };
+    return { type: 'ReferenceToken', value: unescapeReferenceToken(node.text) };
   },
 
   ['inputs-reference'](node) {
