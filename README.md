@@ -364,25 +364,38 @@ test('nonsensical string'); // => false
 
 #### Errors
 
-`@swaggerexpert/arazzo-runtime-expression` provides a structured error class hierarchy,
-enabling precise error handling across runtime expression operations.
+For an invalid expression, `parse` sets `result.success` to `false` and `tree` to `undefined`.
+Passing a non-string to `parse` throws a `TypeError`.
 
 ```js
-import { ArazzoRuntimeExpressionError, ArazzoRuntimeExpressionParseError } from '@swaggerexpert/arazzo-runtime-expression';
+import { parse } from '@swaggerexpert/arazzo-runtime-expression';
+
+console.log(parse('$inputs.').result.success); // => false
 ```
 
-**ArazzoRuntimeExpressionError** is the base class for all errors. **ArazzoRuntimeExpressionParseError** is thrown when parsing fails
-and includes additional context about the expression that failed to parse.
+`parse` wraps unexpected errors during parsing in an `ArazzoRuntimeExpressionParseError`,
+a subclass of `ArazzoRuntimeExpressionError`.
+
+In [tolerant mode](#interpolation) (`strict: false`), `interpolate` passes an
+`ArazzoRuntimeExpressionParseError` to `onError` for each invalid or unterminated expression
+attempt. Throw this error to stop interpolation at the first such attempt.
 
 ```js
-import { parse, ArazzoRuntimeExpressionParseError } from '@swaggerexpert/arazzo-runtime-expression';
+import {
+  interpolate,
+  ArazzoRuntimeExpressionParseError,
+} from '@swaggerexpert/arazzo-runtime-expression';
 
 try {
-  parse(123); // non-string input
+  interpolate('id={$inputs.}', () => 42, {
+    strict: false,
+    onError: ({ error }) => {
+      throw error;
+    },
+  });
 } catch (error) {
-  if (error instanceof ArazzoRuntimeExpressionParseError) {
-    console.log(error.runtimeExpression); // the expression that failed
-  }
+  if (!(error instanceof ArazzoRuntimeExpressionParseError)) throw error;
+  console.log(error.runtimeExpression); // => '$inputs.'
 }
 ```
 
