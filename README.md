@@ -299,6 +299,14 @@ and normalized in AST: `$URL` produces the same AST as `$url`. Names and ids kee
 The `reference` of a `$sourceDescriptions` expression is opaque and is kept as written; when it refers to a step
 of a workflow, `stepsReference` contains its parsed form.
 
+JSON Pointer reference tokens have two properties: `value` is the token as written, `key` is the unescaped token,
+ready to be used for property lookup. Don't unescape `key` again.
+
+```js
+parse('$request.body#/a~1b').tree.source.reference.jsonPointer;
+// => { type: 'JsonPointer', value: '/a~1b', referenceTokens: [{ type: 'ReferenceToken', value: 'a~1b', key: 'a/b' }] }
+```
+
 AST tree has a shape documented by [TypeScript typings (ASTNode)](https://github.com/swaggerexpert/arazzo-runtime-expression/blob/main/types/index.d.ts).
 
 ###### XML translator

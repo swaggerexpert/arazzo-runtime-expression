@@ -49,10 +49,12 @@ exports[`parse ast-corpus $inputs.customer#/address/city 1`] = `
       {
         "type": "ReferenceToken",
         "value": "address",
+        "key": "address",
       },
       {
         "type": "ReferenceToken",
         "value": "city",
+        "key": "city",
       },
     ],
   },
@@ -70,6 +72,7 @@ exports[`parse ast-corpus $inputs.customer#/firstName 1`] = `
       {
         "type": "ReferenceToken",
         "value": "firstName",
+        "key": "firstName",
       },
     ],
   },
@@ -150,14 +153,17 @@ exports[`parse ast-corpus $message.payload#/data/items/0 1`] = `
           {
             "type": "ReferenceToken",
             "value": "data",
+            "key": "data",
           },
           {
             "type": "ReferenceToken",
             "value": "items",
+            "key": "items",
           },
           {
             "type": "ReferenceToken",
             "value": "0",
+            "key": "0",
           },
         ],
       },
@@ -180,10 +186,12 @@ exports[`parse ast-corpus $message.payload#/user/id 1`] = `
           {
             "type": "ReferenceToken",
             "value": "user",
+            "key": "user",
           },
           {
             "type": "ReferenceToken",
             "value": "id",
+            "key": "id",
           },
         ],
       },
@@ -223,10 +231,12 @@ exports[`parse ast-corpus $outputs.mappedResponse#/data/id 1`] = `
       {
         "type": "ReferenceToken",
         "value": "data",
+        "key": "data",
       },
       {
         "type": "ReferenceToken",
         "value": "id",
+        "key": "id",
       },
     ],
   },
@@ -265,6 +275,7 @@ exports[`parse ast-corpus $outputs.response#/name 1`] = `
       {
         "type": "ReferenceToken",
         "value": "name",
+        "key": "name",
       },
     ],
   },
@@ -289,14 +300,17 @@ exports[`parse ast-corpus $outputs.result#/items/0/name 1`] = `
       {
         "type": "ReferenceToken",
         "value": "items",
+        "key": "items",
       },
       {
         "type": "ReferenceToken",
         "value": "0",
+        "key": "0",
       },
       {
         "type": "ReferenceToken",
         "value": "name",
+        "key": "name",
       },
     ],
   },
@@ -336,14 +350,17 @@ exports[`parse ast-corpus $request.body#/data/items/0 1`] = `
           {
             "type": "ReferenceToken",
             "value": "data",
+            "key": "data",
           },
           {
             "type": "ReferenceToken",
             "value": "items",
+            "key": "items",
           },
           {
             "type": "ReferenceToken",
             "value": "0",
+            "key": "0",
           },
         ],
       },
@@ -366,14 +383,17 @@ exports[`parse ast-corpus $request.body#/nested/deep/value 1`] = `
           {
             "type": "ReferenceToken",
             "value": "nested",
+            "key": "nested",
           },
           {
             "type": "ReferenceToken",
             "value": "deep",
+            "key": "deep",
           },
           {
             "type": "ReferenceToken",
             "value": "value",
+            "key": "value",
           },
         ],
       },
@@ -396,6 +416,7 @@ exports[`parse ast-corpus $request.body#/url 1`] = `
           {
             "type": "ReferenceToken",
             "value": "url",
+            "key": "url",
           },
         ],
       },
@@ -418,10 +439,12 @@ exports[`parse ast-corpus $request.body#/user/uuid 1`] = `
           {
             "type": "ReferenceToken",
             "value": "user",
+            "key": "user",
           },
           {
             "type": "ReferenceToken",
             "value": "uuid",
+            "key": "uuid",
           },
         ],
       },
@@ -573,10 +596,12 @@ exports[`parse ast-corpus $response.body#/data/id 1`] = `
           {
             "type": "ReferenceToken",
             "value": "data",
+            "key": "data",
           },
           {
             "type": "ReferenceToken",
             "value": "id",
+            "key": "id",
           },
         ],
       },
@@ -599,14 +624,17 @@ exports[`parse ast-corpus $response.body#/results/0/name 1`] = `
           {
             "type": "ReferenceToken",
             "value": "results",
+            "key": "results",
           },
           {
             "type": "ReferenceToken",
             "value": "0",
+            "key": "0",
           },
           {
             "type": "ReferenceToken",
             "value": "name",
+            "key": "name",
           },
         ],
       },
@@ -629,6 +657,7 @@ exports[`parse ast-corpus $response.body#/status 1`] = `
           {
             "type": "ReferenceToken",
             "value": "status",
+            "key": "status",
           },
         ],
       },
@@ -743,6 +772,7 @@ exports[`parse ast-corpus $steps.loginStep.outputs.user#/name 1`] = `
       {
         "type": "ReferenceToken",
         "value": "name",
+        "key": "name",
       },
     ],
   },
@@ -762,10 +792,12 @@ exports[`parse ast-corpus $steps.someStepId.outputs.pets#/0/id 1`] = `
       {
         "type": "ReferenceToken",
         "value": "0",
+        "key": "0",
       },
       {
         "type": "ReferenceToken",
         "value": "id",
+        "key": "id",
       },
     ],
   },
@@ -809,6 +841,7 @@ exports[`parse ast-corpus $workflows.authWorkflow.outputs.token#/accessToken 1`]
       {
         "type": "ReferenceToken",
         "value": "accessToken",
+        "key": "accessToken",
       },
     ],
   },
@@ -863,6 +896,7 @@ exports[`parse ast-corpus $workflows.myWorkflow.outputs.result#/value 1`] = `
       {
         "type": "ReferenceToken",
         "value": "value",
+        "key": "value",
       },
     ],
   },

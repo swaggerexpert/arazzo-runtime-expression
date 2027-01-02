@@ -86,8 +86,29 @@ describe('parse', function () {
             jsonPointer: {
               type: 'JsonPointer',
               value: '/firstName',
-              referenceTokens: [{ type: 'ReferenceToken', value: 'firstName' }],
+              referenceTokens: [{ type: 'ReferenceToken', value: 'firstName', key: 'firstName' }],
             },
+          });
+        });
+      });
+
+      context('given JSON Pointer with escaped reference tokens', function () {
+        [
+          ['a~1b', 'a/b'],
+          ['a~0b', 'a~b'],
+          ['~01', '~1'],
+          ['~00', '~0'],
+          ['~1~0~1', '/~/'],
+          ['', ''],
+        ].forEach(([value, key]) => {
+          specify(`should keep value '${value}' and unescape it to key '${key}'`, function () {
+            const { jsonPointer } = parse(`$request.body#/${value}`).tree.source.reference;
+
+            assert.deepEqual(jsonPointer, {
+              type: 'JsonPointer',
+              value: `/${value}`,
+              referenceTokens: [{ type: 'ReferenceToken', value, key }],
+            });
           });
         });
       });
