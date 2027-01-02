@@ -7,11 +7,6 @@ import ArazzoRuntimeExpressionParseError from '../errors/ArazzoRuntimeExpression
 
 const grammar = new Grammar();
 
-// Creating a parser is costly, so it's reused. It's taken for the duration of a parse,
-// so that a nested `parse` call (e.g. from a custom translator) creates its own.
-let idleParser;
-const MAX_REUSE_LENGTH = 4096;
-
 const parse = (
   runtimeExpression,
   { stats = false, trace = false, translator = new ASTTranslator() } = {},
@@ -20,10 +15,9 @@ const parse = (
     throw new TypeError('Runtime expression must be a string');
   }
 
-  const parser = idleParser ?? new Parser();
-  idleParser = undefined;
-
   try {
+    const parser = new Parser();
+
     if (translator) parser.ast = translator;
     if (stats) parser.stats = new Stats();
     if (trace) parser.trace = new Trace();
@@ -44,12 +38,6 @@ const parse = (
         runtimeExpression,
       },
     );
-  } finally {
-    parser.ast = undefined;
-    parser.stats = undefined;
-    parser.trace = undefined;
-    // the parser keeps its last input until the next parse, so don't hold on to a large one
-    if (runtimeExpression.length <= MAX_REUSE_LENGTH) idleParser = parser;
   }
 };
 
