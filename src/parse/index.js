@@ -10,6 +10,7 @@ const grammar = new Grammar();
 // Creating a parser is costly, so it's reused. It's taken for the duration of a parse,
 // so that a nested `parse` call (e.g. from a custom translator) creates its own.
 let idleParser;
+const MAX_REUSE_LENGTH = 4096;
 
 const parse = (
   runtimeExpression,
@@ -47,7 +48,8 @@ const parse = (
     parser.ast = undefined;
     parser.stats = undefined;
     parser.trace = undefined;
-    idleParser = parser;
+    // the parser keeps its last input until the next parse, so don't hold on to a large one
+    if (runtimeExpression.length <= MAX_REUSE_LENGTH) idleParser = parser;
   }
 };
 
