@@ -5,7 +5,9 @@
 export interface CSTNode {
   readonly type: string;
   readonly text: string;
+  /** Zero-based offset in UTF-16 code units. */
   readonly start: number;
+  /** Length in UTF-16 code units, equal to `text.length`. */
   readonly length: number;
   readonly children: CSTNode[];
 }
