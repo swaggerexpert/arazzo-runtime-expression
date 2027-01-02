@@ -272,6 +272,7 @@ const { tree: cst } = parse('$request.header.accept', { translator: new CSTTrans
 ```
 
 CST tree has a shape documented by [TypeScript typings (CSTNode)](https://github.com/swaggerexpert/arazzo-runtime-expression/blob/main/types/index.d.ts).
+`start` and `length` of CST nodes are in UTF-16 code units, the same as indexes of JavaScript strings.
 
 ###### AST translator
 
@@ -350,6 +351,20 @@ trace.inferExpectations().toString(); // => '"%x41-5A", "%x61-7A", "%x30-39", "-
 
 `inferExpectations()` returns the terminals the grammar could accept at `result.maxMatched`;
 character ranges are given in ABNF notation (e.g. `%x30-39` for a digit).
+
+`result.maxMatched` counts Unicode code points, which differ from indexes of JavaScript strings after characters
+like emoji. Convert it before using it as a string index:
+
+```js
+import { parse } from '@swaggerexpert/arazzo-runtime-expression';
+
+const expression = '$inputs.a#/😀/b{';
+const { result } = parse(expression);
+
+result.maxMatched; // => 14
+const index = [...expression].slice(0, result.maxMatched).join('').length; // => 15
+expression[index]; // => '{'
+```
 
 #### Validation
 
